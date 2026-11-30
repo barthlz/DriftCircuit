@@ -1,0 +1,324 @@
+using System;
+using System.Globalization;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.UI;
+using UnityEngine.SceneManagement;
+using UnityEngine.UI;
+
+public sealed class DriftGame : MonoBehaviour
+{
+    public const string DriveHelp = "WASD ou setas  ·  Espaço: freio de mão  ·  R: voltar à largada";
+    private static readonly CultureInfo ScoreCulture = CultureInfo.GetCultureInfo("pt-BR");
+    private static readonly Color Ink = new(.035f, .055f, .083f, .96f);
+    private static readonly Color Paper = new(.93f, .96f, 1f);
+    private static readonly Color Muted = new(.64f, .73f, .81f);
+    private static readonly Color Lime = new(.80f, 1f, .33f);
+    private static readonly Color Coral = new(1f, .44f, .32f);
+
+    [SerializeField] private int stage;
+    [SerializeField] private string trackName;
+    [SerializeField] private Camera sceneCamera;
+    [SerializeField] private Transform startingGrid;
+    [SerializeField] private DriftCar[] cars;
+
+    private static int selectedCar;
+    private static int lastStage;
+    private static float lastScore;
+
+    private Font font;
+    private RectTransform canvas;
+    private RectTransform overlay;
+    private Text score, time, combo, speed;
+    private Image progress;
+    private DriftCar car;
+    private DriftRound round;
+    private Action accept;
+    private float lastImpact = -10f;
+    private float cameraYaw;
+    private bool loading;
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ClearSession()
+    {
+        selectedCar = 0;
+        lastStage = 0;
+        lastScore = 0f;
+    }
+
+    private void Start()
+    {
+        CreateCanvas();
+        if (stage > 0)
+        {
+            round = new DriftRound(stage);
+            car = Instantiate(cars[selectedCar], startingGrid.position, startingGrid.rotation);
+            car.Impact += HandleImpact;
+            SnapCamera();
+            ShowHud();
+            return;
+        }
+
+        switch (gameObject.scene.name)
+        {
+            case "MainMenu": ShowMainMenu(); break;
+            case "CarSelect": ShowCarSelect(); break;
+            case "Victory": ShowResult(true); break;
+            case "Defeat": ShowResult(false); break;
+        }
+    }
+
+    private void Update()
+    {
+        if (loading)
+            return;
+
+        var keys = Keyboard.current;
+        if (keys?.enterKey.wasPressedThisFrame == true)
+            accept?.Invoke();
+        if (round == null || loading)
+            return;
+
+        if (round.State == DriftRound.Outcome.Running)
+        {
+            if (keys?.rKey.wasPressedThisFrame == true)
+                ResetCar();
+            round.Tick(Time.deltaTime, car.IsDrifting, car.Speed, car.SlipAngle);
+            if (round.State == DriftRound.Outcome.Complete)
+                CompleteStage();
+            else if (round.State == DriftRound.Outcome.Defeat)
+            {
+                lastStage = stage;
+                lastScore = round.Score;
+                Load("Defeat");
+            }
+        }
+
+        score.text = Format(round.Score);
+        int seconds = Mathf.CeilToInt(round.Remaining);
+        time.text = $"{seconds / 60:00}:{seconds % 60:00}";
+        time.color = seconds <= 15 ? Coral : Paper;
+        combo.text = Time.time - lastImpact < .75f ? "×1,0  IMPACTO" : $"×{round.Combo.ToString("0.0", ScoreCulture)}";
+        combo.color = Time.time - lastImpact < .75f ? Coral : car.IsDrifting ? Lime : Paper;
+        speed.text = $"{Mathf.RoundToInt(car.Speed * 3.6f):000} km/h";
+        progress.fillAmount = Mathf.Clamp01(round.Score / round.Target);
+    }
+
+    private void LateUpdate()
+    {
+        if (car == null)
+            return;
+        cameraYaw = Mathf.LerpAngle(cameraYaw, car.transform.eulerAngles.y, 1f - Mathf.Exp(-5f * Time.deltaTime));
+        Vector3 heading = Quaternion.Euler(0f, cameraYaw, 0f) * Vector3.forward;
+        Vector3 target = car.transform.position;
+        Vector3 position = target - heading * 8.4f + Vector3.up * 5f;
+        sceneCamera.transform.position = Vector3.Lerp(sceneCamera.transform.position, position, 1f - Mathf.Exp(-9f * Time.deltaTime));
+        sceneCamera.transform.LookAt(target + heading * 3f + Vector3.up * .55f);
+        sceneCamera.fieldOfView = Mathf.Lerp(sceneCamera.fieldOfView, 58f + Mathf.Min(9f, car.Speed * .29f), Time.deltaTime * 3f);
+    }
+
+    private void SnapCamera()
+    {
+        cameraYaw = car.transform.eulerAngles.y;
+        sceneCamera.transform.position = car.transform.position - car.transform.forward * 8.4f + Vector3.up * 5f;
+        sceneCamera.transform.LookAt(car.transform.position + car.transform.forward * 3f + Vector3.up * .55f);
+    }
+
+    private void HandleImpact()
+    {
+        round.BreakCombo();
+        lastImpact = Time.time;
+    }
+
+    private void ResetCar()
+    {
+        var body = car.GetComponent<Rigidbody>();
+        body.position = startingGrid.position;
+        body.rotation = startingGrid.rotation;
+        body.linearVelocity = Vector3.zero;
+        body.angularVelocity = Vector3.zero;
+        car.ClearDrift();
+        round.BreakCombo();
+        SnapCamera();
+    }
+
+    private void CompleteStage()
+    {
+        car.CanDrive = false;
+        lastStage = stage;
+        lastScore = round.Score;
+        if (stage == 3)
+        {
+            Load("Victory");
+            return;
+        }
+        accept = () => Load($"Track{stage + 1}");
+        var panel = Panel("Fase concluída", canvas, new(.5f, .5f), new(0, 0, 500, 238), Ink);
+        Panel("Destaque", panel, new(0, 1), new(0, 0, 500, 4), Lime);
+        Label(panel, "META ATINGIDA", new(24, 24, 452, 22), 15, Lime, FontStyle.Bold);
+        Label(panel, "Fase concluída!", new(24, 52, 452, 55), 43, Paper, FontStyle.Bold);
+        Label(panel, $"{Format(round.Score)} pontos em {trackName}", new(24, 115, 452, 28), 19, Muted);
+        MenuButton(panel, "Próxima fase", new(24, 162, 300, 49), accept);
+        Label(panel, "ENTER", new(344, 162, 80, 49), 14, Muted);
+    }
+
+    private void ShowHud()
+    {
+        var stagePanel = Panel("Pontuação", canvas, new(0, 1), new(22, 22, 310, 154), Ink);
+        Label(stagePanel, $"{stage}/3   {trackName.ToUpperInvariant()}", new(16, 12, 278, 22), 15, Lime, FontStyle.Bold);
+        score = Label(stagePanel, "0", new(16, 36, 278, 48), 39, Paper, FontStyle.Bold);
+        Label(stagePanel, $"META  {Format(round.Target)} PTS", new(16, 86, 278, 23), 15, Muted, FontStyle.Bold);
+        var bar = Panel("Trilho da meta", stagePanel, new(0, 1), new(16, 116, 278, 7), new(.19f, .26f, .32f));
+        progress = Panel("Progresso", bar, new(0, 1), new(0, 0, 278, 7), Lime).GetComponent<Image>();
+        progress.sprite = Sprite.Create(Texture2D.whiteTexture, new Rect(0, 0, Texture2D.whiteTexture.width,
+            Texture2D.whiteTexture.height), new Vector2(.5f, .5f));
+        progress.type = Image.Type.Filled;
+        progress.fillMethod = Image.FillMethod.Horizontal;
+        progress.fillAmount = 0f;
+
+        var clockPanel = Panel("Cronômetro", canvas, new(1, 1), new(-212, 22, 190, 115), Ink);
+        Label(clockPanel, "TEMPO RESTANTE", new(16, 12, 158, 21), 14, Muted, FontStyle.Bold);
+        time = Label(clockPanel, "02:00", new(16, 35, 158, 55), 40, Paper, FontStyle.Bold);
+
+        var status = Panel("Estado do carro", canvas, new(1, 0), new(-249, -138, 227, 116), Ink);
+        Label(status, "COMBO", new(16, 10, 195, 18), 13, Muted, FontStyle.Bold);
+        combo = Label(status, "×1,0", new(16, 29, 195, 31), 23, Paper, FontStyle.Bold);
+        speed = Label(status, "000 km/h", new(16, 62, 195, 42), 25, Paper, FontStyle.Bold);
+        var help = Panel("Controles", canvas, new(0, 0), new(22, -60, 590, 38), Ink);
+        Label(help, DriveHelp, new(14, 0, 565, 38), 15, Muted);
+    }
+
+    private void ShowMainMenu()
+    {
+        MakeShell("DriftCircuit", "Três pistas. Dois carros. Dois minutos por fase.");
+        accept = () => Load("CarSelect");
+        MenuButton(overlay, "Jogar", new(40, 358, 334, 58), accept);
+        MenuButton(overlay, "Sair", new(40, 430, 334, 49), Application.Quit, false);
+    }
+
+    private void ShowCarSelect()
+    {
+        MakeShell("Escolha seu carro", "O carro escolhido segue com você nas três fases.");
+        MenuButton(overlay, "BMW E36   ·   Ágil", new(40, 320, 370, 57), () => StartRun(0));
+        MenuButton(overlay, "Skyline R34   ·   Estável", new(40, 390, 370, 57), () => StartRun(1));
+        MenuButton(overlay, "Voltar", new(40, 473, 370, 45), () => Load("MainMenu"), false);
+    }
+
+    private void ShowResult(bool won)
+    {
+        string summary = lastStage > 0 ? $"Fase {lastStage}/3  ·  {Format(lastScore)} pontos" : "DriftCircuit";
+        MakeShell(won ? "Vitória!" : "Fim de prova", won ? "Você completou as três pistas." : "O tempo acabou antes da meta.", won ? Lime : Coral);
+        Label(overlay, summary, new(40, 307, 470, 35), 23, Paper, FontStyle.Bold);
+        accept = () => Load("CarSelect");
+        MenuButton(overlay, "Escolher carro e recomeçar", new(40, 366, 430, 57), accept);
+        MenuButton(overlay, "Menu principal", new(40, 439, 430, 45), () => Load("MainMenu"), false);
+    }
+
+    private void MakeShell(string title, string subtitle, Color? accent = null)
+    {
+        overlay = Panel("Menu", canvas, new(0, .5f), new(32, 0, 530, 580), Ink);
+        Color highlight = accent ?? Lime;
+        Panel("Faixa", overlay, new(0, 1), new(0, 0, 530, 5), highlight);
+        Label(overlay, "DRIFTCIRCUIT  /  CAMPEONATO", new(40, 46, 450, 26), 15, highlight, FontStyle.Bold);
+        var heading = Label(overlay, title, new(40, 109, 465, 140), 62, Paper, FontStyle.Bold);
+        heading.resizeTextForBestFit = true;
+        heading.resizeTextMinSize = 42;
+        heading.resizeTextMaxSize = 62;
+        Label(overlay, subtitle, new(40, 257, 458, 39), 20, Muted);
+    }
+
+    private void StartRun(int index)
+    {
+        selectedCar = index;
+        lastStage = 0;
+        lastScore = 0f;
+        Load("Track1");
+    }
+
+    private void Load(string scene)
+    {
+        if (loading)
+            return;
+        loading = true;
+        SceneManager.LoadScene(scene);
+    }
+
+    private void CreateCanvas()
+    {
+        font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        var root = new GameObject("Interface", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
+        root.transform.SetParent(transform, false);
+        root.GetComponent<Canvas>().renderMode = RenderMode.ScreenSpaceOverlay;
+        var scaler = root.GetComponent<CanvasScaler>();
+        scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+        scaler.referenceResolution = new Vector2(1280, 720);
+        scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;
+        canvas = (RectTransform)root.transform;
+        var events = new GameObject("Controles da interface", typeof(EventSystem), typeof(InputSystemUIInputModule));
+        events.transform.SetParent(transform, false);
+    }
+
+    private static RectTransform Place(string name, RectTransform parent, Vector2 anchor, Rect rect)
+    {
+        var element = new GameObject(name, typeof(RectTransform));
+        var transform = (RectTransform)element.transform;
+        transform.SetParent(parent, false);
+        transform.anchorMin = transform.anchorMax = anchor;
+        transform.pivot = new Vector2(anchor.x == .5f ? .5f : 0f, anchor.y == .5f ? .5f : 1f);
+        transform.anchoredPosition = new Vector2(rect.x, -rect.y);
+        transform.sizeDelta = rect.size;
+        return transform;
+    }
+
+    private static RectTransform Panel(string name, RectTransform parent, Vector2 anchor, Rect rect, Color color)
+    {
+        var transform = Place(name, parent, anchor, rect);
+        var image = transform.gameObject.AddComponent<Image>();
+        image.color = color;
+        image.raycastTarget = false;
+        return transform;
+    }
+
+    private Text Label(RectTransform parent, string value, Rect rect, int size, Color color, FontStyle style = FontStyle.Normal)
+    {
+        var element = Place(value, parent, new(0, 1), rect);
+        var label = element.gameObject.AddComponent<Text>();
+        label.text = value;
+        label.font = font;
+        label.fontSize = size;
+        label.fontStyle = style;
+        label.color = color;
+        label.alignment = TextAnchor.MiddleLeft;
+        label.raycastTarget = false;
+        return label;
+    }
+
+    private void MenuButton(RectTransform parent, string title, Rect rect, Action action, bool primary = true)
+    {
+        var element = Panel(title, parent, new(0, 1), rect, Color.white);
+        var image = element.GetComponent<Image>();
+        image.raycastTarget = true;
+        var button = element.gameObject.AddComponent<Button>();
+        button.targetGraphic = image;
+        Color baseColor = primary ? Lime : new(.17f, .23f, .31f);
+        button.colors = new ColorBlock
+        {
+            normalColor = baseColor, highlightedColor = Color.Lerp(baseColor, Paper, .3f),
+            pressedColor = Color.Lerp(baseColor, Ink, .25f), selectedColor = Color.Lerp(baseColor, Paper, .2f),
+            disabledColor = Muted, colorMultiplier = 1f, fadeDuration = .08f
+        };
+        Label(element, title, new(17, 0, rect.width - 32, rect.height), 21, primary ? Ink : Paper, FontStyle.Bold);
+        button.onClick.AddListener(() => action());
+    }
+
+    private static string Format(float points) => Mathf.FloorToInt(points).ToString("N0", ScoreCulture);
+
+    private void OnDestroy()
+    {
+        if (car != null)
+            car.Impact -= HandleImpact;
+        if (progress != null)
+            Destroy(progress.sprite);
+    }
+}

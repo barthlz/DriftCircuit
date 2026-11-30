@@ -6,7 +6,25 @@ EditorBuildSettings:
   serializedVersion: 2
   m_Scenes:
   - enabled: 1
-    path: Assets/Scenes/SampleScene.unity
-    guid: 99c9720ab356a0642a771bea13969a05
+    path: Assets/DriftCircuit/Scenes/MainMenu.unity
+    guid: 9693bf067ecd0c94fb677f08b5f93735
+  - enabled: 1
+    path: Assets/DriftCircuit/Scenes/CarSelect.unity
+    guid: a145b97ffbdaf774db7d160eb721270d
+  - enabled: 1
+    path: Assets/DriftCircuit/Scenes/Track1.unity
+    guid: a0023ff8b8bcbdd4cae6c288643b0723
+  - enabled: 1
+    path: Assets/DriftCircuit/Scenes/Track2.unity
+    guid: 39b12cd849b1f8046bed3fc6c4e67313
+  - enabled: 1
+    path: Assets/DriftCircuit/Scenes/Track3.unity
+    guid: bb297a71871af6f4bb8e5cb85bcede4d
+  - enabled: 1
+    path: Assets/DriftCircuit/Scenes/Victory.unity
+    guid: 56edbd1e2449e4640aeb685d8b8cc5d3
+  - enabled: 1
+    path: Assets/DriftCircuit/Scenes/Defeat.unity
+    guid: e6b09b39c55bbe347b2070b8644723e9
   m_configObjects:
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}
