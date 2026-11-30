@@ -38,6 +38,8 @@ public sealed class DriftGame : MonoBehaviour
     private float lastImpact = -10f;
     private float cameraYaw;
     private bool loading;
+    private RectTransform targetPanel;
+    private bool targetPrompted;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ClearSession()
@@ -94,6 +96,8 @@ public sealed class DriftGame : MonoBehaviour
                 lastScore = round.Score;
                 Load("Defeat");
             }
+            else if (round.TargetReached && !targetPrompted)
+                    ShowTargetChoice();
         }
 
         score.text = Format(round.Score);
@@ -162,6 +166,34 @@ public sealed class DriftGame : MonoBehaviour
         Label(panel, $"{Format(round.Score)} pontos em {trackName}", new(24, 115, 452, 28), 19, Muted);
         MenuButton(panel, "Próxima fase", new(24, 162, 300, 49), accept);
         Label(panel, "ENTER", new(344, 162, 80, 49), 14, Muted);
+    }
+
+    private void ShowTargetChoice()
+    {
+        targetPrompted = true;
+        Time.timeScale = 0f;
+        accept = ContinueRun;
+        targetPanel = Panel("Meta atingida", canvas, new(.5f, .5f), new(0, 0, 500, 238), Ink);
+        Panel("Destaque", targetPanel, new(0, 1), new(0, 0, 500, 4), Lime);
+        Label(targetPanel, "META ATINGIDA", new(24, 24, 452, 22), 15, Lime, FontStyle.Bold);
+        Label(targetPanel, $"{Format(round.Score)} pontos", new(24, 52, 452, 55), 43, Paper, FontStyle.Bold);
+        Label(targetPanel, "Deseja continuar pontuando até o tempo acabar?", new(24, 115, 452, 28), 19, Muted);
+        MenuButton(targetPanel, "Continuar", new(24, 162, 200, 49), ContinueRun, false);
+        MenuButton(targetPanel, stage == 3 ? "Finalizar" : "Próxima fase", new(240, 162, 236, 49), FinishNow);
+    }
+
+    private void ContinueRun()
+    {
+        accept = null;
+        Destroy(targetPanel.gameObject);
+        Time.timeScale = 1f;
+    }
+
+    private void FinishNow()
+    {
+        lastStage = stage;
+        lastScore = round.Score;
+        Load(stage == 3 ? "Victory" : $"Track{stage + 1}");
     }
 
     private void ShowHud()
@@ -242,6 +274,7 @@ public sealed class DriftGame : MonoBehaviour
         if (loading)
             return;
         loading = true;
+        Time.timeScale = 1f;
         SceneManager.LoadScene(scene);
     }
 

@@ -13,6 +13,7 @@ public sealed class DriftRound
     public float Combo => 1f + Mathf.Min(3f, chainSeconds * .45f);
     public Outcome State { get; private set; }
     private float chainSeconds;
+    public bool TargetReached { get; private set; }
 
     public DriftRound(int stage) => Target = Targets[stage - 1];
 
@@ -32,9 +33,9 @@ public sealed class DriftRound
             BreakCombo();
 
         if (Score >= Target)
-            State = Outcome.Complete;
-        else if (Remaining <= 0f)
-            State = Outcome.Defeat;
+            TargetReached = true;
+        if (Remaining <= 0f)
+            State = TargetReached ? Outcome.Complete : Outcome.Defeat;
     }
 
     public void BreakCombo() => chainSeconds = 0f;
