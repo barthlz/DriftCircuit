@@ -2259,7 +2259,7 @@ Transform:
   m_GameObject: {fileID: 8633200653770675714}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalPosition: {x: 0.83, y: 3.04, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -2431,6 +2431,22 @@ MonoBehaviour:
   skidMarks:
   - {fileID: 6830609520576465288}
   - {fileID: 663756859710108092}
+  debugDrive: 0
+--- !u!114 &678890001
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8633200653770675714}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b7c9ad2552804e52ac9ace5a05640232, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  bodywork: {fileID: 0}
+  wheels: []
+  brakeLamps: []
 --- !u!1 &9020876668800872502
 GameObject:
   m_ObjectHideFlags: 0
@@ -2701,13 +2717,3 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
---- !u!114 &678890001
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_GameObject: {fileID: 8633200653770675714}
-  m_Enabled: 1
-  m_Script: {fileID: 11500000, guid: b7c9ad2552804e52ac9ace5a05640232, type: 3}
-  m_Name: 
-  bodywork: {fileID: 0}
-  wheels: []
-  brakeLamps: []

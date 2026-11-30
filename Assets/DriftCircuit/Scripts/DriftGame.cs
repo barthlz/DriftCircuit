@@ -22,6 +22,8 @@ public sealed class DriftGame : MonoBehaviour
     [SerializeField] private Camera sceneCamera;
     [SerializeField] private Transform startingGrid;
     [SerializeField] private DriftCar[] cars;
+    [SerializeField] private GameObject[] displayCars;   // 0 = BMW, 1 = Skyline
+    [SerializeField] private Transform displayPoint;
 
     private static int selectedCar;
     private static int lastStage;
@@ -240,12 +242,23 @@ public sealed class DriftGame : MonoBehaviour
 
     private void ShowResult(bool won)
     {
+        ShowSelectedCar();
         string summary = lastStage > 0 ? $"Fase {lastStage}/3  ·  {Format(lastScore)} pontos" : "DriftCircuit";
-        MakeShell(won ? "Vitória!" : "Fim de prova", won ? "Você completou as três pistas." : "O tempo acabou antes da meta.", won ? Lime : Coral);
+        MakeShell(won ? "Vitória!" : "Você perdeu", won ? "Você completou as três pistas." : "O tempo acabou antes da meta.", won ? Lime : Coral);
         Label(overlay, summary, new(40, 307, 470, 35), 23, Paper, FontStyle.Bold);
         accept = () => Load("CarSelect");
         MenuButton(overlay, "Escolher carro e recomeçar", new(40, 366, 430, 57), accept);
         MenuButton(overlay, "Menu principal", new(40, 439, 430, 45), () => Load("MainMenu"), false);
+    }
+
+    private void ShowSelectedCar()
+    {
+        if (displayCars == null || selectedCar >= displayCars.Length || !displayCars[selectedCar])
+        return;
+        Vector3 position = displayPoint ? displayPoint.position : Vector3.zero;
+        Quaternion rotation = displayPoint ? displayPoint.rotation : Quaternion.identity;
+        var model = Instantiate(displayCars[selectedCar], position, rotation);
+        
     }
 
     private void MakeShell(string title, string subtitle, Color? accent = null)
