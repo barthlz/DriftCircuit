@@ -24,6 +24,7 @@ public sealed class DriftGame : MonoBehaviour
     [SerializeField] private DriftCar[] cars;
     [SerializeField] private GameObject[] displayCars;   // 0 = BMW, 1 = Skyline
     [SerializeField] private Transform displayPoint;
+    [SerializeField] private AudioClip impactClip;
 
     private static int selectedCar;
     private static int lastStage;
@@ -134,6 +135,8 @@ public sealed class DriftGame : MonoBehaviour
 
     private void HandleImpact()
     {
+        if (impactClip && Time.time - lastImpact > .4f)
+        AudioSource.PlayClipAtPoint(impactClip, car.transform.position, .8f);
         round.BreakCombo();
         lastImpact = Time.time;
     }
