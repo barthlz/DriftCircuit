@@ -14,8 +14,16 @@ public sealed class DriftCar : MonoBehaviour
     public bool CanDrive { get; set; } = true;
     public float Speed { get; private set; }
     public float SlipAngle { get; private set; }
+    public float Steering { get; private set; }
+    public bool Braking { get; private set; }
+    public bool Handbrake { get; private set; }
     public bool IsDrifting { get; private set; }
 
+    [SerializeField] private bool debugDrive;
+    private float pedalInput;
+    private bool groundContact;
+    private float appliedAcceleration;
+    private WheelCollider[] debugWheels;
     private Rigidbody body;
     private AudioSource engine;
     private AudioClip engineClip;
@@ -55,12 +63,18 @@ public sealed class DriftCar : MonoBehaviour
         Vector3 right = transform.right;
         Vector3 velocity = Vector3.ProjectOnPlane(body.linearVelocity, Vector3.up);
         float longitudinalSpeed = Vector3.Dot(velocity, forward);
+        Steering = steer;
+        Handbrake = handbrake;
+        Braking = handbrake || pedal * longitudinalSpeed < -.5f;
         float lateralSpeed = Vector3.Dot(velocity, right);
         Speed = velocity.magnitude;
         float signedSlip = Mathf.Atan2(lateralSpeed, longitudinalSpeed) * Mathf.Rad2Deg;
         SlipAngle = Mathf.Abs(signedSlip);
         impactCooldown = Mathf.Max(0f, impactCooldown - Time.fixedDeltaTime);
         bool grounded = Physics.Raycast(body.position, Vector3.down, .8f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+        pedalInput = pedal;
+        groundContact = grounded;
+        appliedAcceleration = 0f;
         IsDrifting = CanDrive && grounded && impactCooldown <= 0f && Speed >= 6f && SlipAngle >= 13f && SlipAngle <= 75f;
         foreach (TrailRenderer mark in skidMarks)
             mark.emitting = IsDrifting;
@@ -77,7 +91,8 @@ public sealed class DriftCar : MonoBehaviour
         float drive = pedal * (pedal < 0f && longitudinalSpeed > 1f ? 1.5f : 1f);
         if (pedal < 0f && longitudinalSpeed < -8f)
             drive = 0f;
-        body.AddForce(forward * (drive * acceleration * Mathf.Clamp01(1f - Speed / 42f))
+        appliedAcceleration = drive * acceleration * Mathf.Clamp01(1f - Speed / 42f);
+        body.AddForce(forward * appliedAcceleration
             - right * (lateralSpeed * grip) - velocity * (CanDrive ? .09f : 3f), ForceMode.Acceleration);
 
         float steeringAuthority = Mathf.Clamp01(Speed / 5f) * Mathf.Lerp(1f, .65f, Speed / 35f);
@@ -86,6 +101,22 @@ public sealed class DriftCar : MonoBehaviour
         if (slide > 0f && longitudinalSpeed > 0f)
             yaw += Mathf.Clamp(signedSlip / 48f, -1.5f, 1.5f) * slide;
         body.AddTorque(Vector3.up * (yaw - body.angularVelocity.y) * 8f, ForceMode.Acceleration);
+    }
+
+    private void OnGUI()
+    {
+        if (!debugDrive) return;
+        debugWheels ??= GetComponentsInChildren<WheelCollider>();
+        float motor = 0f, brake = 0f;
+        foreach (var wheel in debugWheels)
+        {
+            motor += wheel.motorTorque;
+            brake += wheel.brakeTorque;
+        }
+        GUI.Box(new Rect(16, Screen.height * .40f, 380, 100),
+            $"Diagnóstico  |  {Speed * 3.6f:F1} km/h\nPedal {pedalInput:F2}   Direção {Steering:F2}   Chão {groundContact}\n" +
+            $"Aceleração aplicada {appliedAcceleration:F2} m/s²   Freio de mão {Handbrake}\n" +
+            $"WheelColliders: motor {motor:F1} N·m   freio {brake:F1} N·m");
     }
 
     private static float Axis(bool positive, bool negative) => (positive ? 1f : 0f) - (negative ? 1f : 0f);

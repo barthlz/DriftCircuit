@@ -54,7 +54,7 @@ public static class CircuitWorkshop
         curbing = Paint("Zebra", "D05246");
         rail = Paint("Barreira", "5B6A79");
         skid = Paint("Marca de pneu", "252B33");
-        cars = new[] { CreateCar("BMW E36", "F3B542", true), CreateCar("Skyline R34", "4FA6F6", false) };
+        cars = new[] { CreateCar("BMW E36", "23262C", true), CreateCar("Skyline R34", "185BCD", false) };
 
         var buildScenes = new EditorBuildSettingsScene[SceneNames.Length];
         for (int i = 0; i < SceneNames.Length; i++)
@@ -132,7 +132,8 @@ public static class CircuitWorkshop
         chassis.sharedMaterial = contact;
 
         Transform visual = Child("Visual", root.transform);
-        Material paint = Paint(name, color, .55f);
+        Material paint = Paint(name, color, .91f);
+        paint.SetFloat("_Metallic", .71f);
         Box("Chassi", visual, new(0, .10f, 0), new(1.82f, .54f, 4.36f), paint);
         Box("Saia", visual, new(0, -.21f, 0), new(1.86f, .15f, 4.39f), dark);
         Box("Capô", visual, new(0, .36f, 1.14f), new(1.72f, .23f, 1.82f), paint);
@@ -182,6 +183,7 @@ public static class CircuitWorkshop
             Box("Aerofólio", visual, new(0, .76f, -1.83f), new(1.78f, .09f, .36f), paint);
 
         var controller = root.AddComponent<DriftCar>();
+        root.AddComponent<CarVisuals>();
         root.GetComponent<AudioSource>().playOnAwake = false;
         var properties = new SerializedObject(controller);
         properties.FindProperty("acceleration").floatValue = bmw ? 13.2f : 14.4f;
@@ -433,7 +435,9 @@ public static class CircuitWorkshop
             material = new Material(Shader.Find("Universal Render Pipeline/Lit"));
             AssetDatabase.CreateAsset(material, path);
         }
-        material.SetColor("_BaseColor", ColorOf(hex));
+        Color baseColor = ColorOf(hex);
+        if (name == "Vidro") baseColor.a = .59f;
+        material.SetColor("_BaseColor", baseColor);
         material.SetFloat("_Smoothness", smoothness);
         EditorUtility.SetDirty(material);
         return material;

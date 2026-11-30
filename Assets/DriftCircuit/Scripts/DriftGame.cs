@@ -50,6 +50,7 @@ public sealed class DriftGame : MonoBehaviour
     private void Start()
     {
         CreateCanvas();
+        gameObject.AddComponent<CarLighting>().Configure(sceneCamera, startingGrid);
         if (stage > 0)
         {
             round = new DriftRound(stage);
