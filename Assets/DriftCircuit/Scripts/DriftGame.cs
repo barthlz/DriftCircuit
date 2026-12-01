@@ -6,6 +6,7 @@ using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.UI;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
+using System.Collections;
 
 public sealed class DriftGame : MonoBehaviour
 {
@@ -25,6 +26,7 @@ public sealed class DriftGame : MonoBehaviour
     [SerializeField] private GameObject[] displayCars;   // 0 = BMW, 1 = Skyline
     [SerializeField] private Transform displayPoint;
     [SerializeField] private AudioClip impactClip;
+    [SerializeField] private Animator startGate;
 
     private static int selectedCar;
     private static int lastStage;
@@ -43,6 +45,7 @@ public sealed class DriftGame : MonoBehaviour
     private bool loading;
     private RectTransform targetPanel;
     private bool targetPrompted;
+    private bool countingDown;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ClearSession()
@@ -63,6 +66,7 @@ public sealed class DriftGame : MonoBehaviour
             car.Impact += HandleImpact;
             SnapCamera();
             ShowHud();
+            StartCoroutine(Countdown());
             return;
         }
 
@@ -88,12 +92,11 @@ public sealed class DriftGame : MonoBehaviour
 
         if (round.State == DriftRound.Outcome.Running)
         {
-            if (keys?.rKey.wasPressedThisFrame == true)
+            if (!countingDown && keys?.rKey.wasPressedThisFrame == true)
                 ResetCar();
-            round.Tick(Time.deltaTime, car.IsDrifting, car.Speed, car.SlipAngle);
+            if (!countingDown)
+                round.Tick(Time.deltaTime, car.IsDrifting, car.Speed, car.SlipAngle);
             if (round.State == DriftRound.Outcome.Complete)
-                CompleteStage();
-            else if (round.State == DriftRound.Outcome.Defeat)
             {
                 lastStage = stage;
                 lastScore = round.Score;
@@ -225,6 +228,29 @@ public sealed class DriftGame : MonoBehaviour
         speed = Label(status, "000 km/h", new(16, 62, 195, 42), 25, Paper, FontStyle.Bold);
         var help = Panel("Controles", canvas, new(0, 0), new(22, -60, 590, 38), Ink);
         Label(help, DriveHelp, new(14, 0, 565, 38), 15, Muted);
+    }
+    private IEnumerator Countdown()
+    {
+        countingDown = true;
+        car.CanDrive = false;
+        var box = Panel("Contagem", canvas, new(.5f, .5f), new(0, 0, 500, 240), Color.clear);
+        var text = Label(box, "3", new(0, 0, 500, 240), 170, Paper, FontStyle.Bold);
+        text.alignment = TextAnchor.MiddleCenter;
+
+        foreach (string step in new[] { "3", "2", "1" })
+        {
+            text.text = step;
+            yield return new WaitForSeconds(1f);
+        }
+
+        text.text = "GO";
+        text.color = Lime;
+        car.CanDrive = true;
+        countingDown = false;
+        if (startGate) startGate.SetTrigger("Abrir");
+
+        yield return new WaitForSeconds(.8f);
+        Destroy(box.gameObject);
     }
 
     private void ShowMainMenu()

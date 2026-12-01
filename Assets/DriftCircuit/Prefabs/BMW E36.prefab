@@ -2314,8 +2314,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 1.79, y: 0.69, z: 4.32}
-  m_Center: {x: 0, y: -0.035, z: 0}
+  m_Size: {x: 1.79, y: 0.9569763, z: 4.498374}
+  m_Center: {x: 0, y: 0.09848815, z: -0.027715683}
 --- !u!82 &8904388818509671895
 AudioSource:
   m_ObjectHideFlags: 0

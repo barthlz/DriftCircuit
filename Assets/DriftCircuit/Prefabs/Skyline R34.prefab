@@ -2529,8 +2529,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 1.79, y: 0.69, z: 4.32}
-  m_Center: {x: 0, y: -0.035, z: 0}
+  m_Size: {x: 1.79, y: 0.91919595, z: 4.473873}
+  m_Center: {x: 0, y: 0.07959798, z: -0.025834084}
 --- !u!82 &9031942592660480505
 AudioSource:
   m_ObjectHideFlags: 0
@@ -2646,6 +2646,22 @@ MonoBehaviour:
   skidMarks:
   - {fileID: 5363347183372900323}
   - {fileID: 454066463473409000}
+  debugDrive: 0
+--- !u!114 &678890001
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7149358803865944988}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b7c9ad2552804e52ac9ace5a05640232, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  bodywork: {fileID: 0}
+  wheels: []
+  brakeLamps: []
 --- !u!1 &7291143100416906235
 GameObject:
   m_ObjectHideFlags: 0
@@ -3156,13 +3172,3 @@ Transform:
   - {fileID: 8356161362260713952}
   m_Father: {fileID: 4518786643439366573}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &678890001
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_GameObject: {fileID: 7149358803865944988}
-  m_Enabled: 1
-  m_Script: {fileID: 11500000, guid: b7c9ad2552804e52ac9ace5a05640232, type: 3}
-  m_Name: 
-  bodywork: {fileID: 0}
-  wheels: []
-  brakeLamps: []
