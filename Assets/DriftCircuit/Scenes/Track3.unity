@@ -13557,6 +13557,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: Gate
       objectReference: {fileID: 0}
+    - target: {fileID: 6912301041059590119, guid: 65455fa0e92ba8944b11191ba7c67bb7, type: 3}
+      propertyPath: openingSound
+      value: 
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -62139,6 +62143,7 @@ MonoBehaviour:
   displayCars: []
   displayPoint: {fileID: 0}
   impactClip: {fileID: 8300000, guid: 1bc482ade1e27ca4e9ee2a4ab97a259e, type: 3}
+  startGate: {fileID: 0}
 --- !u!4 &1758984421
 Transform:
   m_ObjectHideFlags: 0

@@ -97,6 +97,9 @@ public sealed class DriftGame : MonoBehaviour
             if (!countingDown)
                 round.Tick(Time.deltaTime, car.IsDrifting, car.Speed, car.SlipAngle);
             if (round.State == DriftRound.Outcome.Complete)
+            CompleteStage();
+            
+            else if (round.State == DriftRound.Outcome.Defeat)
             {
                 lastStage = stage;
                 lastScore = round.Score;
