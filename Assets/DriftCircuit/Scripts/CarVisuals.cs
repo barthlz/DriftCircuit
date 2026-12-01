@@ -25,6 +25,7 @@ public sealed class CarVisuals : MonoBehaviour
     Quaternion bodyRest;
     float steer, pitch, roll;
     MaterialPropertyBlock lampBlock;
+    public bool Frozen;
 
     void Start()
     {
@@ -99,7 +100,7 @@ public sealed class CarVisuals : MonoBehaviour
 
     void LateUpdate()
     {
-        if (!driver || wheels == null) return;
+        if (Frozen || !driver || wheels == null) return;
         float dt = Time.deltaTime;
         steer = Mathf.MoveTowards(steer, driver.Steering * 32f, 160f * dt);
         if (bodywork) bodywork.localRotation = bodyRest * Quaternion.Euler(pitch, 0, roll);

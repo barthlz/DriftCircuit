@@ -1659,8 +1659,9 @@ MonoBehaviour:
   displayCars:
   - {fileID: 8633200653770675714, guid: 96fc1660fbd61774eafe6708e4e8e8b1, type: 3}
   - {fileID: 7149358803865944988, guid: fc092e878fb0ec24ea76fa4caaf3a3f1, type: 3}
-  displayPoint: {fileID: 0}
+  displayPoint: {fileID: 1216958079}
   impactClip: {fileID: 0}
+  startGate: {fileID: 0}
 --- !u!4 &850534326
 Transform:
   m_ObjectHideFlags: 0
@@ -2396,6 +2397,37 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1177843661}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!1 &1216958078
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1216958079}
+  m_Layer: 0
+  m_Name: DisplayCar
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1216958079
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1216958078}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: 0.22388506, z: -0, w: 0.9746156}
+  m_LocalPosition: {x: 0.07, y: 0.42, z: 2.59}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 25.875, z: 0}
 --- !u!1 &1248826409
 GameObject:
   m_ObjectHideFlags: 0
@@ -2718,8 +2750,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 63fb32dcf81a8f348b742cb80c2e4405, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BackgroundMusic
-  music: {fileID: 0}
-  volume: 0.015
+  music: {fileID: 8300000, guid: 06d22434825c28446888fb116837f1b4, type: 3}
+  volume: 0.057
 --- !u!1 &1423965358
 GameObject:
   m_ObjectHideFlags: 0
@@ -4077,3 +4109,4 @@ SceneRoots:
   - {fileID: 181699100}
   - {fileID: 1562760811}
   - {fileID: 1287817839}
+  - {fileID: 1216958079}

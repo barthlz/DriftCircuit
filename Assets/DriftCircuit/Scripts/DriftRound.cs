@@ -34,6 +34,7 @@ public sealed class DriftRound
 
         if (Score >= Target)
             TargetReached = true;
+            
         if (Remaining <= 0f)
             State = TargetReached ? Outcome.Complete : Outcome.Defeat;
     }

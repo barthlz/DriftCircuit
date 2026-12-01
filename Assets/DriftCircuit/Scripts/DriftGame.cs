@@ -287,7 +287,15 @@ public sealed class DriftGame : MonoBehaviour
         Vector3 position = displayPoint ? displayPoint.position : Vector3.zero;
         Quaternion rotation = displayPoint ? displayPoint.rotation : Quaternion.identity;
         var model = Instantiate(displayCars[selectedCar], position, rotation);
-        
+
+        var visuals = model.GetComponentInChildren<CarVisuals>();
+        if (visuals) visuals.Frozen = true;
+        else CoupeDetails.Prepare(model.transform, selectedCar == 0, out _);
+
+        foreach (var drive in model.GetComponentsInChildren<DriftCar>()) drive.enabled = false; // para de ler o teclado
+        foreach (var wheel in model.GetComponentsInChildren<WheelCollider>()) wheel.enabled = false;
+        foreach (var body in model.GetComponentsInChildren<Rigidbody>()) body.isKinematic = true;
+        foreach (var sound in model.GetComponentsInChildren<AudioSource>()) sound.Stop();
     }
 
     private void MakeShell(string title, string subtitle, Color? accent = null)
