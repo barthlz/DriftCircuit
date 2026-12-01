@@ -76,6 +76,14 @@ public static class CircuitWorkshop
             var properties = new SerializedObject(game);
             properties.FindProperty("stage").intValue = stage;
             properties.FindProperty("sceneCamera").objectReferenceValue = camera;
+            if (name == "Victory")
+            {
+                game.gameObject.AddComponent<VictoryShowroom>().piso = GameObject.Find("Garagem/Piso").GetComponent<Renderer>();
+                var models = properties.FindProperty("displayCars");
+                models.arraySize = cars.Length;
+                for (int j = 0; j < cars.Length; j++)
+                    models.GetArrayElementAtIndex(j).objectReferenceValue = cars[j].gameObject;
+            }
             if (stage > 0)
             {
                 properties.FindProperty("trackName").stringValue = TrackNames[stage - 1];
@@ -93,7 +101,7 @@ public static class CircuitWorkshop
         }
         EditorBuildSettings.scenes = buildScenes;
         AssetDatabase.SaveAssets();
-        EditorSceneManager.OpenScene(buildScenes[0].path);
+        AssessmentWorkshop.Install();
     }
 
     [MenuItem("DriftCircuit/Compilar para Windows")]
@@ -239,10 +247,11 @@ public static class CircuitWorkshop
             Box("Viga", studio, new(i * 2.5f, 3.4f, -5.8f), new(.12f, 7, .24f), rail);
             Box("Demarcação", studio, new(i * 2.5f, -.018f, 5.5f), new(.06f, .01f, 3), accent);
         }
+        if (name == "Victory") return;
         int count = name == "CarSelect" || name == "MainMenu" ? 2 : 1;
         for (int i = 0; i < count; i++)
         {
-            int model = name == "Victory" ? 1 : i;
+            int model = i;
             Transform original = cars[model].transform.Find("Visual");
             Transform parked = UnityEngine.Object.Instantiate(original.gameObject, studio).transform;
             parked.name = cars[model].name + " — exposição";
