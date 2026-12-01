@@ -52,10 +52,10 @@ public sealed class DriftCar : MonoBehaviour
     {
         var keys = Keyboard.current;
         var pad = Gamepad.current;
-        float steer = CanDrive ? Mathf.Clamp(Axis(keys?.dKey.isPressed == true || keys?.rightArrowKey.isPressed == true,
-            keys?.aKey.isPressed == true || keys?.leftArrowKey.isPressed == true) + (pad?.leftStick.x.ReadValue() ?? 0f), -1f, 1f) : 0f;
-        float pedal = CanDrive ? Mathf.Clamp(Axis(keys?.wKey.isPressed == true || keys?.upArrowKey.isPressed == true,
-            keys?.sKey.isPressed == true || keys?.downArrowKey.isPressed == true) +
+        float steer = CanDrive ? Mathf.Clamp(Axis(keys?.dKey.isPressed == true,
+            keys?.aKey.isPressed == true) + (pad?.leftStick.x.ReadValue() ?? 0f), -1f, 1f) : 0f;
+        float pedal = CanDrive ? Mathf.Clamp(Axis(keys?.wKey.isPressed == true,
+            keys?.sKey.isPressed == true) +
             (pad?.rightTrigger.ReadValue() ?? 0f) - (pad?.leftTrigger.ReadValue() ?? 0f), -1f, 1f) : 0f;
         bool handbrake = CanDrive && (keys?.spaceKey.isPressed == true || pad?.buttonSouth.isPressed == true);
 
@@ -130,18 +130,18 @@ public sealed class DriftCar : MonoBehaviour
             mark.Clear();
     }
 
-    private void OnCollisionEnter(Collision collision) => CheckWallContact(collision);
-    private void OnCollisionStay(Collision collision) => CheckWallContact(collision);
+    private void OnCollisionEnter(Collision collision) => CheckWallContact(collision, true);
+    private void OnCollisionStay(Collision collision) => CheckWallContact(collision, false);
 
-    private void CheckWallContact(Collision collision)
+    private void CheckWallContact(Collision collision, bool entering)
     {
         for (int i = 0; i < collision.contactCount; i++)
         {
-            if (Mathf.Abs(collision.GetContact(i).normal.y) > .55f)
+            if (!collision.rigidbody && Mathf.Abs(collision.GetContact(i).normal.y) > .55f)
                 continue;
             IsDrifting = false;
             impactCooldown = .4f;
-            Impact?.Invoke();
+            if (entering) Impact?.Invoke();
             return;
         }
     }

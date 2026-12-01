@@ -4,6 +4,7 @@ using UnityEngine;
 public static class CoupeDetails
 {
     static Mesh coupeShell;
+    static Material bmwHeadlight;
 
     // Cross sections give the shell rounded shoulders and tapered bumper corners.
     static Mesh Shell()
@@ -77,10 +78,46 @@ public static class CoupeDetails
         }
         if (bmw)
         {
-            foreach (float x in new[]{-.18f,.18f})
+            var underglow = new GameObject("LED vermelho sob o chassi").transform;
+            underglow.SetParent(model, false);
+            for (int side = -1; side <= 1; side += 2)
             {
-                Tint(Part(model,"Faixa do capô",new Vector3(x,.479f,1.18f),new Vector3(.20f,.009f,1.69f),alloy),Color.white);
-                Tint(Part(model,"Faixa do teto",new Vector3(x,.859f,-.25f),new Vector3(.20f,.009f,1.48f),alloy),Color.white);
+                for (int end = -1; end <= 1; end += 2)
+                {
+                    var led = new GameObject("LED").AddComponent<Light>();
+                    led.transform.SetParent(underglow, false);
+                    led.transform.localPosition = new Vector3(side * .69f, -.14f, end * 1.24f);
+                    led.type = LightType.Point;
+                    led.color = new Color(1f, .008f, .003f);
+                    led.range = 1.65f;
+                    led.intensity = 3f;
+                    led.shadows = LightShadows.None;
+                }
+            }
+            var glass = model.Find("Para-brisa");
+            if (glass)
+            {
+                var decal = new GameObject("Adesivo FriendsFuel", typeof(SpriteRenderer));
+                decal.transform.SetParent(model, false);
+                decal.transform.localPosition = glass.localPosition + glass.localRotation *
+                    new Vector3(0, 0, glass.localScale.z * .5f + .003f);
+                decal.transform.localRotation = glass.localRotation * Quaternion.Euler(0, 180, 0);
+                var renderer = decal.GetComponent<SpriteRenderer>();
+                renderer.sprite = Resources.Load<Sprite>("FriendsFuel");
+                renderer.sortingOrder = 1;
+            }
+            foreach (Transform part in model)
+            {
+                if (part.name != "Farol") continue;
+                var lens = part.GetComponent<Renderer>();
+                if (!bmwHeadlight)
+                {
+                    bmwHeadlight = new Material(lens.sharedMaterial) { name = "Farol vermelho E36" };
+                    bmwHeadlight.SetColor("_BaseColor", Color.red);
+                    bmwHeadlight.EnableKeyword("_EMISSION");
+                    bmwHeadlight.SetColor("_EmissionColor", Color.red * 2f);
+                }
+                lens.sharedMaterial = bmwHeadlight;
             }
         }
         else
