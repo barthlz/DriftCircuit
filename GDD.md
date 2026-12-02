@@ -12,9 +12,9 @@ W acelera, S freia e engata ré, A/D esterça, Espaço aciona o freio de mão e 
 
 | Fase | Meta | Situações de desafio |
 |---|---:|---|
-| Doca Norte | 4.000 | Slalom de cones com deslocamento de 2 m para cada lado da linha central. Na curva, três barreiras estreitam o lado direito. |
-| Serra Vermelha | 8.000 | Slalom de 3 m para cada lado. A faixa de barreiras ocupa o lado esquerdo. Os barris soltos podem mudar de posição depois do contato. |
-| Aeródromo 09 | 12.000 | Slalom de 4 m para cada lado. Uma sequência de barris exige escolher a trajetória de saída; as barreiras ocupam o lado direito. |
+| Doca Norte | 10.000 | Slalom de cones com deslocamento de 2 m para cada lado da linha central. Na curva, três barreiras estreitam o lado direito. |
+| Serra Vermelha | 30.000 | Slalom de 3 m para cada lado. A faixa de barreiras ocupa o lado esquerdo. Os barris soltos podem mudar de posição depois do contato. |
+| Aeródromo 09 | 50.000 | Slalom de 4 m para cada lado. Uma sequência de barris exige escolher a trajetória de saída; as barreiras ocupam o lado direito. |
 
 Em cada pista há dois portões automáticos. A zona de aproximação se estende 30 m para cada sentido. A cancela leva 0,45 s para subir; o jogador pode ver a abertura antes de cruzar. A travessa acompanha a animação com seu colisor. A abertura não atribui pontos. O risco de combo vem dos obstáculos e das curvas.
 
