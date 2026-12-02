@@ -10,7 +10,7 @@ using System.Collections;
 
 public sealed class DriftGame : MonoBehaviour
 {
-    public const string DriveHelp = "WASD ou setas  ·  Espaço: freio de mão  ·  R: voltar à largada";
+    public const string DriveHelp = "WASD  ·  Espaço: freio de mão  ·  R: voltar à largada";
     private static readonly CultureInfo ScoreCulture = CultureInfo.GetCultureInfo("pt-BR");
     private static readonly Color Ink = new(.035f, .055f, .083f, .96f);
     private static readonly Color Paper = new(.93f, .96f, 1f);
@@ -98,7 +98,7 @@ public sealed class DriftGame : MonoBehaviour
                 round.Tick(Time.deltaTime, car.IsDrifting, car.Speed, car.SlipAngle);
             if (round.State == DriftRound.Outcome.Complete)
             CompleteStage();
-            
+
             else if (round.State == DriftRound.Outcome.Defeat)
             {
                 lastStage = stage;
