@@ -23,12 +23,18 @@ Jogo 3D de drift feito em Unity (C#), trabalho acadêmico da disciplina de jogos
 | Tecla | Ação |
 | --- | --- |
 | W | Acelerar |
-| S | Frear e dar ré |
-| A / D | Direção |
-| Espaço | Freio de mão (inicia o drift) |
-| R | Voltar à largada |
+| S | Frear e engatar a ré |
+| A / D | Esterçar |
+| ← / → / ↓ (segurar) | Ver o carro pela esquerda, direita ou frente. Solte para voltar à perseguição. A última seta segurada tem prioridade. |
+| ↑ | Sem função na corrida |
+| Espaço | Freio de mão |
+| R | Voltar à largada da fase |
+| Esc | Pausar ou retomar a corrida |
+| Mouse | Escolher carro, continuar pontuando ou avançar |
 
 Também funciona com gamepad.
+
+Para ajustar os ângulos, abra uma pista e selecione **DriftCircuit → Drift Game → Camera De Pista** no Inspector. Cada vista tem distância, altura, duração da transição e ajuste do foco próprios. O BMW já está configurado para dirigir ao selecionar **BMW E36** e aguardar **GO**.
 
 ## Como jogar
 

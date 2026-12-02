@@ -1,0 +1,122 @@
+[
+  {
+    "nome": "Light",
+    "tipo": "LIGHT",
+    "pai": null,
+    "vertices": 0,
+    "faces": 0,
+    "modificadores": [],
+    "materiais": []
+  },
+  {
+    "nome": "Camera",
+    "tipo": "CAMERA",
+    "pai": null,
+    "vertices": 0,
+    "faces": 0,
+    "modificadores": [],
+    "materiais": []
+  },
+  {
+    "nome": "BMW_E36",
+    "tipo": "MESH",
+    "pai": null,
+    "vertices": 26882,
+    "faces": 21380,
+    "modificadores": [],
+    "materiais": [
+      "Carroceria e detalhes BMW - PBR"
+    ]
+  },
+  {
+    "nome": "Neon inferior vermelho",
+    "tipo": "MESH",
+    "pai": "BMW_E36",
+    "vertices": 32,
+    "faces": 48,
+    "modificadores": [],
+    "materiais": [
+      "Neon vermelho - tubos"
+    ]
+  },
+  {
+    "nome": "Luz inferior 1",
+    "tipo": "LIGHT",
+    "pai": "BMW_E36",
+    "vertices": 0,
+    "faces": 0,
+    "modificadores": [],
+    "materiais": []
+  },
+  {
+    "nome": "Luz inferior 2",
+    "tipo": "LIGHT",
+    "pai": "BMW_E36",
+    "vertices": 0,
+    "faces": 0,
+    "modificadores": [],
+    "materiais": []
+  },
+  {
+    "nome": "Luz inferior 3",
+    "tipo": "LIGHT",
+    "pai": "BMW_E36",
+    "vertices": 0,
+    "faces": 0,
+    "modificadores": [],
+    "materiais": []
+  },
+  {
+    "nome": "Luz inferior 4",
+    "tipo": "LIGHT",
+    "pai": "BMW_E36",
+    "vertices": 0,
+    "faces": 0,
+    "modificadores": [],
+    "materiais": []
+  },
+  {
+    "nome": "Wheel_Rear_Left",
+    "tipo": "MESH",
+    "pai": "BMW_E36",
+    "vertices": 2006,
+    "faces": 1540,
+    "modificadores": [],
+    "materiais": [
+      "Carroceria e detalhes BMW - PBR"
+    ]
+  },
+  {
+    "nome": "Wheel_Rear_Right",
+    "tipo": "MESH",
+    "pai": "BMW_E36",
+    "vertices": 2003,
+    "faces": 1549,
+    "modificadores": [],
+    "materiais": [
+      "Carroceria e detalhes BMW - PBR"
+    ]
+  },
+  {
+    "nome": "Wheel_Front_Left",
+    "tipo": "MESH",
+    "pai": "BMW_E36",
+    "vertices": 2027,
+    "faces": 1526,
+    "modificadores": [],
+    "materiais": [
+      "Carroceria e detalhes BMW - PBR"
+    ]
+  },
+  {
+    "nome": "Wheel_Front_Right",
+    "tipo": "MESH",
+    "pai": "BMW_E36",
+    "vertices": 1949,
+    "faces": 1500,
+    "modificadores": [],
+    "materiais": [
+      "Carroceria e detalhes BMW - PBR"
+    ]
+  }
+]

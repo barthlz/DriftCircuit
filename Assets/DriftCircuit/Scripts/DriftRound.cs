@@ -25,6 +25,7 @@ public sealed class DriftRound
         if (State != Outcome.Running)
             return;
 
+        // No último quadro, só vale a parte da derrapagem que coube no relógio.
         float scoringTime = Mathf.Min(seconds, Remaining);
         Remaining = Mathf.Max(0f, Remaining - seconds);
         if (drifting)

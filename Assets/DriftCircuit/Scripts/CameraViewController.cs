@@ -26,6 +26,8 @@ public sealed class CameraViewController : IDisposable
     Vector3 chasePosition, focus, fromOffset, fromFocus;
     float chaseYaw, fraction, duration;
     Key current;
+    public bool Active => arrows != null && arrows.enabled;
+    float ChaseDistance => 8.4f * Mathf.Max(1f, size.size.z / 4.4f);
 
     public void Bind(Transform vehicle, Camera target)
     {
@@ -52,6 +54,7 @@ public sealed class CameraViewController : IDisposable
 
     void OnArrow(InputAction.CallbackContext context)
     {
+        // Se o piloto soltar a direita enquanto ainda segura a esquerda, a esquerda volta a valer.
         var key = (KeyControl)context.control;
         held.Remove(key.keyCode);
         if (key.isPressed) held.Add(key.keyCode);
@@ -64,7 +67,7 @@ public sealed class CameraViewController : IDisposable
         current = Key.None;
         fraction = 1;
         chaseYaw = car.eulerAngles.y;
-        chasePosition = car.position - car.forward*8.4f + Vector3.up*5;
+        chasePosition = car.position - car.forward*ChaseDistance + Vector3.up*5;
         focus = car.position + car.forward*3 + Vector3.up*.55f;
         Place(chasePosition);
     }
@@ -76,7 +79,7 @@ public sealed class CameraViewController : IDisposable
         float dt = Time.deltaTime;
         chaseYaw = Mathf.LerpAngle(chaseYaw,car.eulerAngles.y,1-Mathf.Exp(-5*dt));
         Vector3 heading = Quaternion.Euler(0,chaseYaw,0)*Vector3.forward;
-        chasePosition = Vector3.Lerp(chasePosition,car.position-heading*8.4f+Vector3.up*5,1-Mathf.Exp(-9*dt));
+        chasePosition = Vector3.Lerp(chasePosition,car.position-heading*ChaseDistance+Vector3.up*5,1-Mathf.Exp(-9*dt));
         camera.fieldOfView = Mathf.Lerp(camera.fieldOfView,58+Mathf.Min(9,speed*.29f),dt*3);
         Key next = held.Count == 0 ? Key.None : held[held.Count-1];
         if (next != current)
@@ -104,6 +107,7 @@ public sealed class CameraViewController : IDisposable
         }
         if (fraction < 1)
         {
+            // Contornamos o carro em arco. Um corte em linha reta entre as laterais passaria pela cabine.
             fraction = Mathf.Min(1,fraction+dt/Mathf.Max(.01f,duration));
             float t = Mathf.SmoothStep(0,1,fraction);
             float angle = Mathf.LerpAngle(Bearing(fromOffset),Bearing(offset),t);
@@ -126,6 +130,7 @@ public sealed class CameraViewController : IDisposable
         if (distance < .001f) return;
         Vector3 direction = ray/distance;
         int count = Physics.SphereCastNonAlloc(origin,.25f,direction,hits,distance,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore);
+        // Um muro pode encurtar o braço da câmera. As rodas e a lataria do próprio carro não devem encurtá-lo.
         for (int i=0; i<count; i++)
             if (!hits[i].collider.transform.IsChildOf(car))
                 distance = Mathf.Min(distance,Mathf.Max(.02f,hits[i].distance-.05f));

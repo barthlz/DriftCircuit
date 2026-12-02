@@ -31,9 +31,10 @@ public sealed class VictoryShowroom : MonoBehaviour
             Bounds bounds = parte.bounds;
             if (primeiro) { volumeLocal = bounds; primeiro = false; }
             else volumeLocal.Encapsulate(bounds);
-            if (parte.name == "Pneu") baseLocal = Mathf.Min(baseLocal, bounds.min.y);
+            if (parte.name == "Pneu" || parte.name.StartsWith("Wheel_")) baseLocal = Mathf.Min(baseLocal, bounds.min.y);
         }
         if (float.IsInfinity(baseLocal)) baseLocal = volumeLocal.min.y;
+        // Cada modelo tem um pivô diferente. Encostamos os pneus no piso antes de enquadrar a vitrine.
         baseLocal -= modelo.position.y;
         volumeLocal.center -= modelo.position;
         Canvas.ForceUpdateCanvases();

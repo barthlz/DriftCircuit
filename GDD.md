@@ -27,8 +27,18 @@ Nas duas primeiras fases a meta abre um aviso. O jogador pode avançar imediatam
 - **30/11/2026.** A base local reuniu três cenas de pista, corrida cronometrada, drift por Rigidbody, combo, dois carros e telas de resultado.
 - **01/12/2026.** A revisão acadêmica substituiu o portão acionado pelo GO por dois portões de proximidade por pista. Acrescentou slalom, barreiras e barris empurráveis, instruções de controle e animação de avisos. A transição final e a derrota por tempo foram alinhadas às regras do campeonato.
 
+- **02/12/2026.** Integração da revisão Blender do BMW E36 325i na cópia do commit de balanceamento `789aba2`. A pintura usa o atlas do modelo, com rodas independentes, vidros dianteiro e traseiro, laterais abertas, faixa FriendsFuel e neon inferior. Os parâmetros de condução continuam no componente DriftCar do prefab. A rodada desta cópia usa 60/100/120 segundos e 10.000/30.000/50.000 pontos.
+
+### Referência técnica do BMW anterior
+
+O prefab antigo usava Rigidbody de 1.390 kg, amortecimento linear 0, angular 0,05, centro de massa em (0; −0,16; 0) e trava de rotação X/Z. O BoxCollider media 1,79 × 0,957 × 4,498 m. DriftCar aplicava aceleração de 13,2 m/s², resposta de giro 1,82 e aderência lateral em drift 0,7, com redução progressiva da força até 42 m/s. CarVisuals criava quatro sensores por raycast de raio visual 0,325 m e os emissores de fumaça. Dois TrailRenderers e um AudioSource estavam na raiz ou em seus filhos. O prefab não continha WheelColliders nem uma tabela de torque ou molas. A câmera pertence à cena.
+
 ## Base, referências e execução
 
-A base técnica desta revisão é o próprio repositório DriftCircuit, revisão `e8e7133`. O documento de design indicado pela equipe é o [GDD DriftCircuit no Notion](https://app.notion.com/p/GDD-DriftCircuit-42837648a87e819cac19f4622561232f?source=copy_link). A identificação de um tutorial externo específico não consta do repositório.
+O prefab jogável `BMW_E36` mantém os scripts e o Rigidbody do carro original. Em `Visual/Model` fica a instância do FBX de 4,44 m, com 41.510 triângulos nesta revisão. Os quatro WheelColliders de raio 0,328 m ficam em suportes separados. A suspensão tem 0,10 m de curso, mola de 60.000 N/m e amortecimento de 4.400 N·s/m. O eixo traseiro recebe torque nas duas rodas. O controle calcula a força a partir do pedal e da velocidade, divide-a pelo eixo e usa o raio real dos pneus para convertê-la em torque. A aderência lateral baixa das rodas deixa o controle de drift cuidar do deslizamento. Os dois colisores de caixa cobrem a parte inferior e a cabine. O prefab anterior está em `Assets/_Backup`.
+
+No teste de largada com W por 1,3 segundo, o BMW em blocos alcançou 13,39 m/s na Track1. O BMW do Blender chegou a 13,16 m/s na mesma pista, com os mesmos comandos. O teste confirmou também o acionamento de fumaça e marcas durante a derrapagem. O limite de força continua sendo calculado pela mesma curva até 42 m/s.
+
+A base técnica da primeira revisão é o próprio repositório DriftCircuit, revisão `e8e7133`. O documento de design indicado pela equipe é o [GDD DriftCircuit no Notion](https://app.notion.com/p/GDD-DriftCircuit-42837648a87e819cac19f4622561232f?source=copy_link). A identificação de um tutorial externo específico não consta do repositório.
 
 Consulte [créditos](CREDITS.md), [roteiro de execução e demonstração](README.md) e [evidências dos critérios](CHECKLIST_REQUISITOS.md).

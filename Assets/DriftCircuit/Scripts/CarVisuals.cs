@@ -9,16 +9,20 @@ public sealed class CarVisuals : MonoBehaviour
     {
         public Transform mesh;
         public WheelCollider sensor;
+        public TrailRenderer trail;
         public bool front;
         [Min(.05f)] public float radius = .325f;
         [NonSerialized] public Transform mount;
         [NonSerialized] public ParticleSystem smoke;
         [NonSerialized] public Quaternion rest;
+        [NonSerialized] public Vector3 axlePosition;
         [NonSerialized] public float angle;
     }
     public Transform bodywork;
     public Wheel[] wheels;
     public Renderer[] brakeLamps;
+    public Renderer brakeAtlas;
+    int brakeSlot = -1;
     Rigidbody chassis;
     DriftCar driver;
     Vector3 previousVelocity;
@@ -37,10 +41,14 @@ public sealed class CarVisuals : MonoBehaviour
         if (bodywork) bodyRest = bodywork.localRotation;
         previousVelocity = chassis.linearVelocity;
         lampBlock = new MaterialPropertyBlock();
+        if (brakeAtlas)
+            brakeSlot = System.Array.FindIndex(brakeAtlas.sharedMaterials, m => m && m.name == "Taillight_Red");
         foreach (var wheel in wheels)
         {
             if (!wheel.mesh) continue;
             wheel.mesh.SetParent(transform, true);
+            wheel.axlePosition = wheel.mesh.localPosition;
+            // A carroceria inclina nas curvas. A roda continua apoiada na pista e guarda a orientação do Blender.
             wheel.rest = Quaternion.Inverse(transform.rotation) * wheel.mesh.rotation;
             if (!wheel.sensor)
             {
@@ -139,12 +147,24 @@ public sealed class CarVisuals : MonoBehaviour
                 position = contact + transform.up * (wheel.radius + travel);
             }
             wheel.angle = (wheel.angle + local.z * (1 + slide * .85f) / Mathf.Max(.05f,wheel.radius) * Mathf.Rad2Deg * dt) % 360f;
-            wheel.mesh.SetPositionAndRotation(position, transform.rotation * Quaternion.Euler(0,yaw,0) * Quaternion.Euler(wheel.angle,0,0) * wheel.rest);
+            // O contato vem do último passo da física. Durante o drift ele pode já
+            // ter ficado para trás. Só a altura do contato move a roda no eixo.
+            Vector3 center = wheel.axlePosition;
+            float travelLimit = sensor ? sensor.suspensionDistance : .12f;
+            center.y += Mathf.Clamp(transform.InverseTransformPoint(position).y - center.y, -travelLimit, travelLimit);
+            wheel.mesh.SetLocalPositionAndRotation(center, Quaternion.Euler(0,yaw,0) * Quaternion.Euler(wheel.angle,0,0) * wheel.rest);
             var emission = wheel.smoke.emission;
             emission.rateOverTime = slide * 32f;
             if (grounded) wheel.smoke.transform.position = contact + transform.up * .04f;
+            if (grounded && wheel.trail) wheel.trail.transform.position = contact + transform.up * .012f;
             var main = wheel.smoke.main;
             main.startColor = new Color(.86f,.87f,.88f,slide * .62f);
+        }
+        if (brakeSlot >= 0)
+        {
+            brakeAtlas.GetPropertyBlock(lampBlock, brakeSlot);
+            lampBlock.SetColor("_EmissionColor", Color.red * (driver.Braking ? 3.5f : .65f));
+            brakeAtlas.SetPropertyBlock(lampBlock, brakeSlot);
         }
         if (brakeLamps == null) return;
         foreach (var lamp in brakeLamps)

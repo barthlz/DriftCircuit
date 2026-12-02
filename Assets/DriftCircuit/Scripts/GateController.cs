@@ -33,6 +33,8 @@ public sealed class GateController : MonoBehaviour
     void OnTriggerEnter(Collider other)
     {
         if (!other.attachedRigidbody || !other.attachedRigidbody.TryGetComponent<DriftCar>(out _)) return;
+        // A cabine pode sair da zona antes das rodas traseiras. Contamos os colisores
+        // para o portão só fechar depois que o carro inteiro passar.
         if (!occupants.Add(other) || occupants.Count != 1) return;
         animator.SetBool(Occupied, true);
         speaker.PlayOneShot(openingSound ? openingSound : generated);

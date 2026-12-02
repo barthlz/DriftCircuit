@@ -54,7 +54,7 @@ public static class CircuitWorkshop
         curbing = Paint("Zebra", "D05246");
         rail = Paint("Barreira", "5B6A79");
         skid = Paint("Marca de pneu", "252B33");
-        cars = new[] { CreateCar("BMW E36", "23262C", true), CreateCar("Skyline R34", "185BCD", false) };
+        cars = new[] { AssetDatabase.LoadAssetAtPath<DriftCar>(Root + "/Prefabs/BMW_E36.prefab"), CreateCar("Skyline R34", "185BCD", false) };
 
         var buildScenes = new EditorBuildSettingsScene[SceneNames.Length];
         for (int i = 0; i < SceneNames.Length; i++)
@@ -76,9 +76,10 @@ public static class CircuitWorkshop
             var properties = new SerializedObject(game);
             properties.FindProperty("stage").intValue = stage;
             properties.FindProperty("sceneCamera").objectReferenceValue = camera;
-            if (name == "Victory")
+            if (name == "Victory" || name == "Defeat")
             {
-                game.gameObject.AddComponent<VictoryShowroom>().piso = GameObject.Find("Garagem/Piso").GetComponent<Renderer>();
+                if (name == "Victory")
+                    game.gameObject.AddComponent<VictoryShowroom>().piso = GameObject.Find("Garagem/Piso").GetComponent<Renderer>();
                 var models = properties.FindProperty("displayCars");
                 models.arraySize = cars.Length;
                 for (int j = 0; j < cars.Length; j++)
@@ -247,7 +248,7 @@ public static class CircuitWorkshop
             Box("Viga", studio, new(i * 2.5f, 3.4f, -5.8f), new(.12f, 7, .24f), rail);
             Box("Demarcação", studio, new(i * 2.5f, -.018f, 5.5f), new(.06f, .01f, 3), accent);
         }
-        if (name == "Victory") return;
+        if (name == "Victory" || name == "Defeat") return;
         int count = name == "CarSelect" || name == "MainMenu" ? 2 : 1;
         for (int i = 0; i < count; i++)
         {

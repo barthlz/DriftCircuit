@@ -9,6 +9,7 @@ public sealed class DriftCar : MonoBehaviour
     [SerializeField] private float rotationRate = 1.8f;
     [SerializeField] private float driftGrip = 0.72f;
     [SerializeField] private TrailRenderer[] skidMarks;
+    [SerializeField] private WheelCollider[] drivenWheels;
 
     public event Action Impact;
     public bool CanDrive { get; set; } = true;
@@ -67,6 +68,8 @@ public sealed class DriftCar : MonoBehaviour
         Handbrake = handbrake;
         Braking = handbrake || pedal * longitudinalSpeed < -.5f;
         float lateralSpeed = Vector3.Dot(velocity, right);
+        // O carro pode estar apontando para a saída da curva e ainda deslizar de lado.
+        // É a diferença entre essas duas direções que usamos para reconhecer o drift.
         Speed = velocity.magnitude;
         float signedSlip = Mathf.Atan2(lateralSpeed, longitudinalSpeed) * Mathf.Rad2Deg;
         SlipAngle = Mathf.Abs(signedSlip);
@@ -81,9 +84,14 @@ public sealed class DriftCar : MonoBehaviour
         engine.pitch = Mathf.Lerp(.68f, 1.9f, Speed / 34f) + Mathf.Abs(pedal) * .12f;
 
         if (!grounded)
+        {
+            if (drivenWheels != null)
+                foreach (var wheel in drivenWheels) wheel.motorTorque = 0f;
             return;
+        }
 
         bool initiateSlide = Speed > 5f && longitudinalSpeed > 0f && handbrake;
+        // Depois do puxão no freio de mão, dá para sustentar a traseira no acelerador.
         bool sustainSlide = slide > .3f && SlipAngle > 15f && SlipAngle < 80f && pedal > .15f;
         slide = Mathf.MoveTowards(slide, initiateSlide || sustainSlide ? 1f : 0f,
             Time.fixedDeltaTime * (initiateSlide ? 5f : 2.3f));
@@ -92,7 +100,16 @@ public sealed class DriftCar : MonoBehaviour
         if (pedal < 0f && longitudinalSpeed < -8f)
             drive = 0f;
         appliedAcceleration = drive * acceleration * Mathf.Clamp01(1f - Speed / 42f);
-        body.AddForce(forward * appliedAcceleration
+        float chassisDrive = appliedAcceleration;
+        if (drivenWheels != null && drivenWheels.Length > 0)
+        {
+            // No E36, o motor empurra o chão pelas rodas traseiras. Dividimos a força
+            // do motor entre elas e usamos o raio do pneu para convertê-la em torque.
+            float forcePerWheel = body.mass * appliedAcceleration / drivenWheels.Length;
+            foreach (var wheel in drivenWheels) wheel.motorTorque = forcePerWheel * wheel.radius;
+            chassisDrive = 0f;
+        }
+        body.AddForce(forward * chassisDrive
             - right * (lateralSpeed * grip) - velocity * (CanDrive ? .09f : 3f), ForceMode.Acceleration);
 
         float steeringAuthority = Mathf.Clamp01(Speed / 5f) * Mathf.Lerp(1f, .65f, Speed / 35f);

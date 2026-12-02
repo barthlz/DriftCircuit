@@ -10,7 +10,7 @@ using System.Collections;
 
 public sealed class DriftGame : MonoBehaviour
 {
-    public const string DriveHelp = "WASD  ·  Espaço: freio de mão  ·  R: voltar à largada";
+    public const string DriveHelp = "WASD dirige  ·  Espaço derrapa  ·  R reposiciona  ·  Segure ←/→/↓: câmera";
     private static readonly CultureInfo ScoreCulture = CultureInfo.GetCultureInfo("pt-BR");
     private static readonly Color Ink = new(.035f, .055f, .083f, .96f);
     private static readonly Color Paper = new(.93f, .96f, 1f);
@@ -41,11 +41,15 @@ public sealed class DriftGame : MonoBehaviour
     private DriftRound round;
     private Action accept;
     private float lastImpact = -10f;
-    private float cameraYaw;
+    [SerializeField] private CameraViewController cameraDePista = new();
     private bool loading;
     private RectTransform targetPanel;
     private bool targetPrompted;
     private bool countingDown;
+    private RectTransform pausePanel;
+    private bool isPaused, cursorBeforePause;
+    private CursorLockMode lockBeforePause;
+    private int lastPauseFrame = -1;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ClearSession()
@@ -64,7 +68,7 @@ public sealed class DriftGame : MonoBehaviour
             round = new DriftRound(stage);
             car = Instantiate(cars[selectedCar], startingGrid.position, startingGrid.rotation);
             car.Impact += HandleImpact;
-            SnapCamera();
+            cameraDePista.Bind(car.transform, sceneCamera);
             ShowHud();
             StartCoroutine(Countdown());
             return;
@@ -85,6 +89,12 @@ public sealed class DriftGame : MonoBehaviour
             return;
 
         var keys = Keyboard.current;
+        bool escape = keys?.escapeKey.wasPressedThisFrame == true;
+        if (isPaused)
+        {
+            if (escape) ResumeRace();
+            return;
+        }
         if (keys?.enterKey.wasPressedThisFrame == true)
             accept?.Invoke();
         if (round == null || loading)
@@ -107,6 +117,8 @@ public sealed class DriftGame : MonoBehaviour
             }
             else if (round.TargetReached && !targetPrompted)
                     ShowTargetChoice();
+            else if (escape && !targetPanel && !countingDown && lastPauseFrame != Time.frameCount)
+                PauseRace();
         }
 
         score.text = Format(round.Score);
@@ -121,22 +133,44 @@ public sealed class DriftGame : MonoBehaviour
 
     private void LateUpdate()
     {
-        if (car == null)
-            return;
-        cameraYaw = Mathf.LerpAngle(cameraYaw, car.transform.eulerAngles.y, 1f - Mathf.Exp(-5f * Time.deltaTime));
-        Vector3 heading = Quaternion.Euler(0f, cameraYaw, 0f) * Vector3.forward;
-        Vector3 target = car.transform.position;
-        Vector3 position = target - heading * 8.4f + Vector3.up * 5f;
-        sceneCamera.transform.position = Vector3.Lerp(sceneCamera.transform.position, position, 1f - Mathf.Exp(-9f * Time.deltaTime));
-        sceneCamera.transform.LookAt(target + heading * 3f + Vector3.up * .55f);
-        sceneCamera.fieldOfView = Mathf.Lerp(sceneCamera.fieldOfView, 58f + Mathf.Min(9f, car.Speed * .29f), Time.deltaTime * 3f);
+        if (car && !loading && Time.timeScale > 0f)
+            cameraDePista.Tick(car.Speed, !countingDown && round.State == DriftRound.Outcome.Running);
+        else if (car && targetPanel && cameraDePista.Active)
+            cameraDePista.Reset();
     }
 
-    private void SnapCamera()
+    private void PauseRace()
     {
-        cameraYaw = car.transform.eulerAngles.y;
-        sceneCamera.transform.position = car.transform.position - car.transform.forward * 8.4f + Vector3.up * 5f;
-        sceneCamera.transform.LookAt(car.transform.position + car.transform.forward * 3f + Vector3.up * .55f);
+        isPaused = true;
+        cursorBeforePause = Cursor.visible;
+        lockBeforePause = Cursor.lockState;
+        Cursor.lockState = CursorLockMode.None;
+        Cursor.visible = true;
+        Time.timeScale = 0;
+        AudioListener.pause = true;
+        if (pausePanel) { pausePanel.gameObject.SetActive(true); return; }
+        pausePanel = Panel("Pausa",canvas,Vector2.zero,Rect.zero,new Color(0,0,0,.72f));
+        pausePanel.anchorMax = Vector2.one;
+        pausePanel.offsetMin = pausePanel.offsetMax = Vector2.zero;
+        pausePanel.GetComponent<Image>().raycastTarget = true;
+        var box = Panel("Painel",pausePanel,new(.5f,.5f),new(0,0,380,254),Ink);
+        Label(box,"Pausado",new(30,18,320,60),42,Paper,FontStyle.Bold);
+        MenuButton(box,"Continuar",new(30,96,320,56),ResumeRace);
+        MenuButton(box,"Reiniciar fase",new(30,168,320,56),()=>Load(gameObject.scene.name),false);
+    }
+
+    private void ResumeRace()
+    {
+        if (!isPaused) return;
+        isPaused = false;
+        lastPauseFrame = Time.frameCount;
+        // O botão que recebeu o clique vai sumir. Devolvemos o foco antes de esconder o painel.
+        if (EventSystem.current) EventSystem.current.SetSelectedGameObject(null);
+        if (pausePanel) pausePanel.gameObject.SetActive(false);
+        Time.timeScale = 1;
+        AudioListener.pause = false;
+        Cursor.lockState = lockBeforePause;
+        Cursor.visible = cursorBeforePause;
     }
 
     private void HandleImpact()
@@ -156,7 +190,7 @@ public sealed class DriftGame : MonoBehaviour
         body.angularVelocity = Vector3.zero;
         car.ClearDrift();
         round.BreakCombo();
-        SnapCamera();
+        cameraDePista.Reset();
     }
 
     private void CompleteStage()
@@ -260,6 +294,8 @@ public sealed class DriftGame : MonoBehaviour
     {
         MakeShell("DriftCircuit", "Três pistas. Dois carros.");
         accept = () => Load("CarSelect");
+        Label(overlay, "W acelera, S freia, A/D vira, Espaço derrapa", new(40,296,470,24), 16, Paper);
+        Label(overlay, "Câmera: segure ←, → ou ↓", new(40,325,470,24), 16, Paper);
         MenuButton(overlay, "Jogar", new(40, 358, 334, 58), accept);
         MenuButton(overlay, "Sair", new(40, 430, 334, 49), Application.Quit, false);
     }
@@ -274,9 +310,10 @@ public sealed class DriftGame : MonoBehaviour
 
     private void ShowResult(bool won)
     {
-        ShowSelectedCar();
+        if (!won || selectedCar != 0) ShowSelectedCar();
         string summary = lastStage > 0 ? $"Fase {lastStage}/3  ·  {Format(lastScore)} pontos" : "DriftCircuit";
         MakeShell(won ? "Vitória!" : "Você perdeu", won ? "Você completou as três pistas." : "O tempo acabou antes da meta.", won ? Lime : Coral);
+        if (won && selectedCar == 0) GetComponent<VictoryShowroom>().Mostrar(displayCars[0], true, sceneCamera, overlay);
         Label(overlay, summary, new(40, 307, 470, 35), 23, Paper, FontStyle.Bold);
         accept = () => Load("CarSelect");
         MenuButton(overlay, "Escolher carro e recomeçar", new(40, 366, 430, 57), accept);
@@ -289,6 +326,15 @@ public sealed class DriftGame : MonoBehaviour
         return;
         Vector3 position = displayPoint ? displayPoint.position : Vector3.zero;
         Quaternion rotation = displayPoint ? displayPoint.rotation : Quaternion.identity;
+        if (selectedCar == 0)
+        {
+            var parked = Instantiate(displayCars[0].transform.Find("Visual"), position, Quaternion.Euler(0,32,0));
+            float bottom = float.PositiveInfinity;
+            foreach (var part in parked.GetComponentsInChildren<MeshRenderer>())
+                if (part.name.StartsWith("Wheel_")) bottom = Mathf.Min(bottom,part.bounds.min.y);
+            parked.position += Vector3.up * (GameObject.Find("Garagem/Piso").GetComponent<Renderer>().bounds.max.y - bottom);
+            return;
+        }
         var model = Instantiate(displayCars[selectedCar], position, rotation);
 
         var visuals = model.GetComponentInChildren<CarVisuals>();
@@ -327,6 +373,7 @@ public sealed class DriftGame : MonoBehaviour
         if (loading)
             return;
         loading = true;
+        ResumeRace();
         Time.timeScale = 1f;
         SceneManager.LoadScene(scene);
     }
@@ -403,6 +450,8 @@ public sealed class DriftGame : MonoBehaviour
 
     private void OnDestroy()
     {
+        ResumeRace();
+        cameraDePista.Dispose();
         if (car != null)
             car.Impact -= HandleImpact;
         if (progress != null)
