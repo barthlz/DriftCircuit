@@ -258,7 +258,7 @@ public sealed class DriftGame : MonoBehaviour
 
     private void ShowMainMenu()
     {
-        MakeShell("DriftCircuit", "Três pistas. Dois carros. Dois minutos por fase.");
+        MakeShell("DriftCircuit", "Três pistas. Dois carros.");
         accept = () => Load("CarSelect");
         MenuButton(overlay, "Jogar", new(40, 358, 334, 58), accept);
         MenuButton(overlay, "Sair", new(40, 430, 334, 49), Application.Quit, false);
