@@ -1,8 +1,10 @@
+# Gera imagens de inspeção no Blender. Repetir as mesmas vistas facilita comparar a silhueta antes e depois de uma revisão.
 import bpy,math
 from mathutils import Vector
 from pathlib import Path
 d=Path('G:/projetos_unity/DriftCircuit/BMW_E36_entrega')
 s=bpy.context.scene
+# A câmera ortográfica mantém o tamanho aparente independente da distância. A etiqueta recebida identifica a revisão no nome dos PNGs.
 def views(tag):
  bpy.ops.object.camera_add();cam=bpy.context.object;s.camera=cam;cam.data.type='ORTHO';cam.data.ortho_scale=5.15
  s.render.engine='BLENDER_WORKBENCH';s.display.shading.light='MATCAP';s.display.shading.color_type='SINGLE';s.display.shading.single_color=(.65,.65,.65)

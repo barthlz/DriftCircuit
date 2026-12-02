@@ -1,3 +1,4 @@
+# Uma ilha é um grupo de vértices ligados por arestas. Encontrar esses grupos ajuda a descobrir quais partes da carroceria já estão separadas.
 import bpy,bmesh
 from pathlib import Path
 d=Path('G:/projetos_unity/DriftCircuit/BMW_E36_entrega')
@@ -6,6 +7,7 @@ seen=set();rows=[]
 for v in bm.verts:
  if v in seen:continue
  stack=[v];seen.add(v);vs=[]
+ # Partimos de um vértice e visitamos seus vizinhos até esgotar a ilha. O conjunto seen evita contar o mesmo vértice de novo.
  while stack:
   a=stack.pop();vs.append(a)
   for e in a.link_edges:

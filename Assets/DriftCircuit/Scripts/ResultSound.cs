@@ -1,6 +1,7 @@
 using UnityEngine;
 
 [RequireComponent(typeof(AudioSource))]
+// A cena de resultado toca o sinal ao abrir. Assim a troca de pista já terminou quando o primeiro som de vitória ou derrota começa.
 public sealed class ResultSound : MonoBehaviour
 {
     public AudioClip resultClip;
@@ -15,6 +16,7 @@ public sealed class ResultSound : MonoBehaviour
         source.PlayOneShot(resultClip != null ? resultClip : generated);
     }
 
+    // As notas sobem na vitória e descem na derrota. Cada amostra guarda a altura da onda sonora em um instante dessa pequena melodia.
     private static AudioClip CreateCue(bool victory)
     {
         const int rate = 24000;

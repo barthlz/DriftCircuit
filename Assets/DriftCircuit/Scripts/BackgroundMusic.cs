@@ -1,6 +1,7 @@
 using UnityEngine;
 
 [RequireComponent(typeof(AudioSource))]
+// Cada cena inicia a própria faixa em loop. O som é 2D para o volume da música continuar estável quando o carro se afasta.
 public sealed class BackgroundMusic : MonoBehaviour
 {
     public AudioClip music;

@@ -8,6 +8,7 @@ using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 using System.Collections;
 
+// Este script liga a corrida às telas. O carro informa como está andando, DriftRound calcula o placar e DriftGame mostra o resultado ao jogador.
 public sealed class DriftGame : MonoBehaviour
 {
     public const string DriveHelp = "WASD dirige  ·  Espaço derrapa  ·  R reposiciona  ·  Segure ←/→/↓: câmera";
@@ -52,6 +53,7 @@ public sealed class DriftGame : MonoBehaviour
     private int lastPauseFrame = -1;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    // Ao iniciar uma sessão, limpamos a escolha e o resultado anteriores. Durante as trocas de cena, esses dados continuam disponíveis.
     private static void ClearSession()
     {
         selectedCar = 0;
@@ -59,6 +61,7 @@ public sealed class DriftGame : MonoBehaviour
         lastScore = 0f;
     }
 
+    // A pista precisa de um carro na posição de largada. Já o menu, a seleção e o resultado usam o nome da cena para montar a tela correspondente.
     private void Start()
     {
         CreateCanvas();
@@ -83,6 +86,7 @@ public sealed class DriftGame : MonoBehaviour
         }
     }
 
+    // A cada quadro, lemos os comandos e consultamos a rodada. O mesmo valor de Score que decide a meta aparece no HUD.
     private void Update()
     {
         if (loading)
@@ -131,6 +135,7 @@ public sealed class DriftGame : MonoBehaviour
         progress.fillAmount = Mathf.Clamp01(round.Score / round.Target);
     }
 
+    // A câmera acompanha o carro depois que ele se moveu naquele quadro; assim o enquadramento usa a posição mais recente.
     private void LateUpdate()
     {
         if (car && !loading && Time.timeScale > 0f)
@@ -139,6 +144,7 @@ public sealed class DriftGame : MonoBehaviour
             cameraDePista.Reset();
     }
 
+    // O relógio e a física usam o tempo do jogo. Zerá-lo congela a corrida, mas a interface ainda recebe Esc e cliques.
     private void PauseRace()
     {
         isPaused = true;
@@ -173,6 +179,7 @@ public sealed class DriftGame : MonoBehaviour
         Cursor.visible = cursorBeforePause;
     }
 
+    // Uma batida interrompe a sequência. Os pontos que o piloto já conquistou continuam no placar.
     private void HandleImpact()
     {
         if (impactClip && Time.time - lastImpact > .4f)
@@ -181,6 +188,7 @@ public sealed class DriftGame : MonoBehaviour
         lastImpact = Time.time;
     }
 
+    // R é um resgate: leva o carro de volta à largada e tira o embalo da batida. A rodada continua com o tempo que restava.
     private void ResetCar()
     {
         var body = car.GetComponent<Rigidbody>();
@@ -213,6 +221,7 @@ public sealed class DriftGame : MonoBehaviour
         Label(panel, "ENTER", new(344, 162, 80, 49), 14, Muted);
     }
 
+    // A meta pode chegar antes do fim do tempo. Este painel dá ao piloto a escolha entre aproveitar o restante da corrida e encerrar a fase.
     private void ShowTargetChoice()
     {
         targetPrompted = true;
@@ -241,6 +250,7 @@ public sealed class DriftGame : MonoBehaviour
         Load(stage == 3 ? "Victory" : $"Track{stage + 1}");
     }
 
+    // O Canvas guarda os campos que vão mudar durante a corrida. Depois, basta atualizar o texto ou o preenchimento da barra.
     private void ShowHud()
     {
         var stagePanel = Panel("Pontuação", canvas, new(0, 1), new(22, 22, 310, 154), Ink);
@@ -266,6 +276,7 @@ public sealed class DriftGame : MonoBehaviour
         var help = Panel("Controles", canvas, new(0, 0), new(22, -60, 590, 38), Ink);
         Label(help, DriveHelp, new(14, 0, 565, 38), 15, Muted);
     }
+    // A contagem deixa o jogador ver a largada antes de liberar os comandos do carro.
     private IEnumerator Countdown()
     {
         countingDown = true;
@@ -368,6 +379,7 @@ public sealed class DriftGame : MonoBehaviour
         Load("Track1");
     }
 
+    // Dois eventos podem pedir a mesma troca de cena. A flag loading deixa apenas o primeiro pedido seguir.
     private void Load(string scene)
     {
         if (loading)

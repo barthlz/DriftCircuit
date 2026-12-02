@@ -5,6 +5,7 @@ using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.Controls;
 
 [Serializable]
+// Cada pista entrega seu carro e sua câmera a este controlador. As setas escolhem de onde observar o carro enquanto WASD continua dirigindo.
 public sealed class CameraViewController : IDisposable
 {
     [Serializable]
@@ -29,6 +30,7 @@ public sealed class CameraViewController : IDisposable
     public bool Active => arrows != null && arrows.enabled;
     float ChaseDistance => 8.4f * Mathf.Max(1f, size.size.z / 4.4f);
 
+    // Medimos os cantos das peças no espaço do próprio carro. Essas medidas continuam válidas quando ele gira na pista.
     public void Bind(Transform vehicle, Camera target)
     {
         car = vehicle;
@@ -72,6 +74,7 @@ public sealed class CameraViewController : IDisposable
         Place(chasePosition);
     }
 
+    // Primeiro calculamos onde estaria a câmera de perseguição. Enquanto uma seta estiver pressionada, usamos a vista escolhida como destino da transição.
     public void Tick(float speed, bool driving)
     {
         if (driving && !arrows.enabled) arrows.Enable();
@@ -138,5 +141,6 @@ public sealed class CameraViewController : IDisposable
         camera.transform.LookAt(focus);
     }
 
+    // A ação das setas pertence a esta câmera. Liberá-la na saída da cena evita deixar uma escuta antiga na próxima pista.
     public void Dispose() => arrows?.Dispose();
 }

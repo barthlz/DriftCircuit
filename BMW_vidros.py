@@ -1,3 +1,4 @@
+# Etapa intermediária da modelagem. As medições da carroceria orientam o recorte das janelas, os acabamentos e a colocação do adesivo.
 import bpy,bmesh,math,traceback
 from mathutils import Vector
 from pathlib import Path
@@ -20,6 +21,7 @@ def run():
  glass=mat('Glass',(.045,.06,.069),.63,.13);seal=mat('Window_Rubber',(.013,.015,.016),1,.79)
  yz=[(.591,.929),(.878,.937),(1.153,.954),(1.324,1.042),(1.329,1.077),(1.235,1.173),(1.113,1.252),(.954,1.295),(.619,1.291)]
  # Use the window outline to select just the old skin, preserving surrounding metal.
+ # O contorno da janela é um polígono visto de lado. Este teste decide se o centro de uma face caiu dentro do recorte.
  def inside(y,z):
   hit=False
   for (a,b),(c,e) in zip(yz,yz[1:]+yz[:1]):
@@ -48,6 +50,7 @@ def run():
  o=mesh('Windshield_Banner',vs,faces,m);layer=o.data.uv_layers.new()
  for l in o.data.loops:layer.data[l.index].uv=uv[l.vertex_index]
  interior=mat('Interior_Dark',(.029,.031,.034),1,.83)
+ # Partimos de um bloco e arredondamos as bordas para construir as peças internas da cabine.
  def pad(name,center,size,radius):
   bpy.ops.mesh.primitive_cube_add(size=1,location=center);part=bpy.context.object;part.name=name;part.parent=body
   for v in part.data.vertices:

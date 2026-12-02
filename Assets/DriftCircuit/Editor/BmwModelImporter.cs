@@ -7,11 +7,13 @@ using UnityEngine;
 public sealed class BmwModelImporter : AssetPostprocessor
 {
     const string Folder = "Assets/DriftCircuit/BMW_E36/";
+    // O Unity chama este método ao importar um modelo. A checagem do caminho restringe os ajustes ao FBX revisado do E36.
     void OnPostprocessModel(GameObject root)
     {
         if (assetPath != Folder+"BMW_E36.fbx") return;
         var body = root.GetComponentsInChildren<MeshRenderer>().Single(x=>x.name=="Body");
         var banner = body.transform.Find("Windshield_Banner");
+        // Uma faixa quase invisível é a pista de que os detalhes chegaram em outra unidade. Essa medida evita aplicar a correção duas vezes.
         if (banner && banner.GetComponent<MeshRenderer>().bounds.size.x < .05f)
         {
             var correction = Quaternion.AngleAxis(-90,Vector3.right);

@@ -2,6 +2,7 @@ using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
 
+// A pintura do carro precisa de algo para refletir. A sonda captura o cenário ao redor, e o bloom dá um halo às partes mais luminosas.
 public sealed class CarLighting : MonoBehaviour
 {
     VolumeProfile profile;
@@ -31,5 +32,6 @@ public sealed class CarLighting : MonoBehaviour
                 if (model.name.EndsWith("exposição"))
                     CoupeDetails.Prepare(model,model.name.StartsWith("BMW"),out _);
     }
+    // O perfil de iluminação foi criado para esta cena. Ao sair dela, liberamos a cópia que estava na memória.
     void OnDestroy() { if (profile) Destroy(profile); }
 }

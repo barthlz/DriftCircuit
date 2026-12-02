@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 
 [RequireComponent(typeof(Animator), typeof(AudioSource), typeof(BoxCollider))]
+// A zona invisível detecta a aproximação do carro. O script informa ao Animator se a passagem está ocupada, e os clipes movem a porta.
 public sealed class GateController : MonoBehaviour
 {
     public AudioClip openingSound;
@@ -11,6 +12,7 @@ public sealed class GateController : MonoBehaviour
     AudioClip generated;
     static readonly int Occupied = Animator.StringToHash("Occupied");
 
+    // Se a equipe ainda não escolheu um áudio no Inspector, geramos um sinal curto para que a abertura já tenha som.
     void Awake()
     {
         animator = GetComponent<Animator>();
@@ -40,6 +42,7 @@ public sealed class GateController : MonoBehaviour
         speaker.PlayOneShot(openingSound ? openingSound : generated);
     }
 
+    // A saída de um colisor só libera o fechamento quando a lista de partes do carro dentro da zona fica vazia.
     void OnTriggerExit(Collider other)
     {
         if (occupants.Remove(other) && occupants.Count == 0)

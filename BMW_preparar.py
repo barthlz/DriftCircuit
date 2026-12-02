@@ -1,3 +1,4 @@
+# Primeira preparação do BMW no Blender. O script reorganiza as peças e exporta o FBX usado nas etapas seguintes.
 import bpy,bmesh,math,json,traceback
 from mathutils import Vector,Matrix
 from pathlib import Path
@@ -56,6 +57,7 @@ def run():
    c=o.location.copy();c.x*=.84;c.y+=math.copysign(.04424,c.y)
    old=o.data
    vert=[];face=[];ids=[]
+   # O perfil é uma seção do pneu ou do aro. Repetir esse perfil ao redor do eixo cria os anéis que formam a roda.
    def ring(profile,slot):
     base=len(vert);n=80
     for x,r in profile:
@@ -94,6 +96,7 @@ def run():
  bpy.ops.object.select_all(action='DESELECT')
  for o in [root,*objs]:o.select_set(True)
  bpy.context.view_layer.objects.active=root
+ # A seleção define quais peças seguem para o Unity. Os eixos da exportação fazem parte dessa passagem entre os dois programas.
  bpy.ops.export_scene.fbx(filepath=str(out/'BMW_E36_325i.fbx'),use_selection=True,axis_forward='-Z',axis_up='Y',bake_space_transform=True,add_leaf_bones=False,path_mode='COPY',embed_textures=True)
  meshes=[o for o in objs if o.type=='MESH']
  coords=[o.matrix_world@v.co for o in meshes for v in o.data.vertices]

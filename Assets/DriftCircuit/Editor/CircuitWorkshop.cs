@@ -7,6 +7,7 @@ using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.SceneManagement;
 
+// É a oficina do projeto dentro do Editor: reúne materiais, prefabs, câmeras e pistas em cenas que depois podem ser abertas e jogadas.
 public static class CircuitWorkshop
 {
     private const string Root = "Assets/DriftCircuit";
@@ -37,6 +38,7 @@ public static class CircuitWorkshop
     [MenuItem("DriftCircuit/Gerar cenas e prefabs", true)]
     private static bool CanAssemble() => !EditorApplication.isPlayingOrWillChangePlaymode;
 
+    // Cada cena recebe as referências que vai precisar. Por exemplo, a pista guarda o ponto de largada e os carros disponíveis para o spawn.
     public static void Assemble()
     {
         foreach (string folder in new[] { "Materials", "Meshes", "Prefabs", "Scenes" })
@@ -106,6 +108,7 @@ public static class CircuitWorkshop
     }
 
     [MenuItem("DriftCircuit/Compilar para Windows")]
+    // A build usa a lista de cenas registrada no Editor para montar o executável de Windows.
     public static void BuildWindows()
     {
         string path = Path.GetFullPath("Build/Windows/DriftCircuit.exe");
@@ -261,6 +264,7 @@ public static class CircuitWorkshop
         }
     }
 
+    // O traçado começa por uma linha central. A direção de cada trecho permite encontrar a esquerda e a direita e posicionar o asfalto e suas bordas.
     private static Transform BuildTrack(int index)
     {
         Transform root = Child(TrackNames[index], null);
@@ -350,6 +354,7 @@ public static class CircuitWorkshop
         }
     }
 
+    // Os pontos de controle descrevem a forma geral. A interpolação acrescenta pontos entre eles para que as curvas fiquem suaves.
     private static Vector3[] Sample(Vector2[] control)
     {
         const int steps = 12;
@@ -371,6 +376,7 @@ public static class CircuitWorkshop
         return points;
     }
 
+    // Cada trecho da faixa tem uma borda de cada lado. Os triângulos unem essas bordas até fechar a volta.
     private static void Strip(string name, Transform root, Vector3[] center, Vector3[] normal, float left, float right,
         float height, Material material, int stage, bool collides = false)
     {

@@ -1,5 +1,6 @@
 using UnityEngine;
 
+// Na vitória, mostramos a parte visual do carro escolhido. A vitrine tem sua própria câmera para que o jogador consiga ver o modelo ao lado dos botões.
 public sealed class VictoryShowroom : MonoBehaviour
 {
     public enum Modelo { BMW_E36, Skyline_R34 }
@@ -16,6 +17,7 @@ public sealed class VictoryShowroom : MonoBehaviour
     Bounds volumeLocal;
     float baseLocal;
 
+    // Os limites das peças revelam a base dos pneus e o centro do conjunto. Assim o enquadramento funciona mesmo com pivôs diferentes entre os modelos.
     public void Mostrar(GameObject prefab, bool bmw, Camera camera, RectTransform menu)
     {
         cameraVitrine = camera;
@@ -41,6 +43,7 @@ public sealed class VictoryShowroom : MonoBehaviour
         LateUpdate();
     }
 
+    // A borda do painel indica quanto da tela sobrou para o carro. O recuo da câmera leva em conta esse espaço e o campo de visão.
     void LateUpdate()
     {
         if (!modelo) return;

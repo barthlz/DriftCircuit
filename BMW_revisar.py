@@ -1,3 +1,4 @@
+# Revisão do modelo já preparado. Aqui são ajustados o neon e as normais da lataria antes de salvar outra versão.
 import sys,math,bmesh,json
 sys.path.insert(0,'G:/projetos_unity/DriftCircuit')
 from BMW_vistas import *
@@ -25,6 +26,7 @@ for f in bm.faces:
  c=f.calc_center_median();n=f.normal
  if abs(c.x)>.55 and .32<c.z<1.06 and abs(n.x)>.68 and n.x*c.x<0:f.normal_flip()
  elif c.z>.72 and abs(c.x)<.58 and abs(n.z)>.78 and n.z<0:f.normal_flip()
+# O ângulo entre faces vizinhas ajuda a manter os vincos da chapa sem deixar os painéis planos com aparência facetada.
 for e in bm.edges:
  if e.is_manifold:e.smooth=e.calc_face_angle()<math.radians(36)
 bm.to_mesh(body.data);bm.free()

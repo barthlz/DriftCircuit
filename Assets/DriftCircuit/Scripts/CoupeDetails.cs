@@ -1,12 +1,14 @@
 using System.Collections.Generic;
 using UnityEngine;
 
+// Os carros feitos com primitivas recebem detalhes na montagem. As peças chamadas Pneu e Roda formam pares que giram juntos.
 public static class CoupeDetails
 {
     static Mesh coupeShell;
     static Material bmwHeadlight;
 
     // Cross sections give the shell rounded shoulders and tapered bumper corners.
+    // Imagine vários cortes transversais ao longo do carro. Ligando as bordas de dois cortes vizinhos com triângulos, formamos a superfície da lataria.
     static Mesh Shell()
     {
         if (coupeShell) return coupeShell;
@@ -36,6 +38,7 @@ public static class CoupeDetails
         coupeShell.RecalculateBounds();
         return coupeShell;
     }
+    // Procuramos os pneus, aros e lanternas pelo nome. A lista devolvida diz ao animador quais rodas são dianteiras e podem esterçar.
     public static CarVisuals.Wheel[] Prepare(Transform model, bool bmw, out Renderer[] lamps)
     {
         var wheels = new List<CarVisuals.Wheel>();
@@ -148,6 +151,7 @@ public static class CoupeDetails
         return part.transform;
     }
 
+    // O bloco de propriedades muda a cor desta peça mesmo que outras peças usem o mesmo material.
     static void Tint(Transform part, Color color)
     {
         var block = new MaterialPropertyBlock();

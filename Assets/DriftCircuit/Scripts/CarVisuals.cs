@@ -2,6 +2,7 @@ using System;
 using UnityEngine;
 
 [RequireComponent(typeof(Rigidbody))]
+// A física já decidiu para onde o carro vai. Aqui usamos esse movimento para esterçar as rodas, inclinar a carroceria e desenhar os efeitos dos pneus.
 public sealed class CarVisuals : MonoBehaviour
 {
     [Serializable]
@@ -63,6 +64,7 @@ public sealed class CarVisuals : MonoBehaviour
         }
     }
 
+    // A fumaça nasce junto ao pneu e fica no espaço da pista. Por isso a nuvem já emitida pode ficar para trás enquanto o carro segue.
     static ParticleSystem MakeSmoke(Transform parent)
     {
         var node = new GameObject("Fumaça");
@@ -97,6 +99,7 @@ public sealed class CarVisuals : MonoBehaviour
         return ps;
     }
 
+    // A diferença entre a velocidade atual e a anterior indica para onde o peso parece ir. Frear inclina a frente; fazer uma curva inclina a carroceria de lado.
     void FixedUpdate()
     {
         if (!driver || !chassis) return;
@@ -146,6 +149,7 @@ public sealed class CarVisuals : MonoBehaviour
                     + roll * Mathf.Sign(wheel.mesh.localPosition.x)) * .008f, -.045f, .045f);
                 position = contact + transform.up * (wheel.radius + travel);
             }
+            // A distância percorrida dividida pelo raio dá o giro em radianos. O sinal da velocidade faz a animação inverter naturalmente na ré.
             wheel.angle = (wheel.angle + local.z * (1 + slide * .85f) / Mathf.Max(.05f,wheel.radius) * Mathf.Rad2Deg * dt) % 360f;
             // O contato vem do último passo da física. Durante o drift ele pode já
             // ter ficado para trás. Só a altura do contato move a roda no eixo.

@@ -1,3 +1,4 @@
+# Esta revisão abre os vãos laterais do BMW e dá acabamento ao interior que passa a ficar visível.
 import bpy,bmesh,math,traceback
 from pathlib import Path
 from mathutils import Vector
@@ -37,6 +38,7 @@ def run():
  banner=s.objects['Windshield_Banner'];uv=banner.data.uv_layers.active
  for l in banner.data.loops:
   u,v=uv.data[l.index].uv;x=(u-.5)*.90;zt=1.303-.012*(2*u-1)**2
+  # O raio encontra a superfície do para-brisa nessa altura. A faixa acompanha o vidro curvo em vez de ficar como uma placa reta à frente dele.
   def sample(z):
    ok,p,n,_=body.ray_cast((x,-3,z),(0,1,0));assert ok;return p
   top=sample(zt);low=zt-.13;high=zt
@@ -45,6 +47,7 @@ def run():
    if (top-sample(mid)).length>.20*(1-v):low=mid
    else:high=mid
   banner.data.vertices[l.vertex_index].co=sample(high)+Vector((0,-.0017,.0037))
+ # Depois de ajustar a malha da faixa, carregamos a arte FriendsFuel maior e a incluímos no arquivo do Blender.
  banner.data.update();img=bpy.data.images.load(str(d/'FriendsFuel_Large.png'));img.pack()
  banner.active_material.node_tree.nodes.active.image=img
  dark=bpy.data.materials['Interior_Dark']

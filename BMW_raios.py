@@ -1,3 +1,4 @@
+# Os raios funcionam como sondas de medição. O relatório registra onde eles encontram a carroceria em várias alturas, pela lateral e pela frente.
 import bpy
 from mathutils import Vector
 from pathlib import Path

@@ -1,3 +1,4 @@
+# Ferramenta de inspeção do Blender. Ela lista índice, área e vértices das faces numa região da lateral para ajudar a localizar o vidro na malha.
 import bpy
 from pathlib import Path
 o=bpy.data.objects['Body'];m=o.data

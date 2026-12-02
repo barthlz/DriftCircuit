@@ -4,6 +4,7 @@ using System.IO;
 using Unity.Scripting.LifecycleManagement;
 using UnityEngine.UIElements;
 
+// O template usa um Inspector próprio para apresentar o Readme como uma página com texto e links.
 [CustomEditor(typeof(Readme))]
 sealed partial class ReadmeEditor : Editor
 {
@@ -14,6 +15,7 @@ sealed partial class ReadmeEditor : Editor
     static void OnCodeLoaded()
         => EditorApplication.delayCall += SelectReadmeAutomatically;
 
+    // O Editor guarda uma marca durante a sessão para não selecionar o Readme toda vez que o código é recarregado.
     static void SelectReadmeAutomatically()
     {
         if (!SessionState.GetBool(k_ShowedReadmeSessionStateName, false))
@@ -37,6 +39,7 @@ sealed partial class ReadmeEditor : Editor
         return readmeObject;
     }
 
+    // O botão de remoção pede confirmação porque apaga do projeto os arquivos do tutorial.
     static void RemoveTutorial()
     {
         if (EditorUtility.DisplayDialog("Remove Readme Assets",

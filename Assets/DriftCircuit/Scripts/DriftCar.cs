@@ -3,6 +3,7 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 
 [RequireComponent(typeof(Rigidbody), typeof(AudioSource))]
+// Este componente transforma os comandos do piloto em movimento. Também mede a derrapagem que o placar e os efeitos visuais usam.
 public sealed class DriftCar : MonoBehaviour
 {
     [SerializeField] private float acceleration = 13f;
@@ -31,6 +32,7 @@ public sealed class DriftCar : MonoBehaviour
     private float slide;
     private float impactCooldown;
 
+    // O som do motor é uma pequena onda gerada na memória. Ela toca em loop e muda de tom conforme o carro ganha velocidade.
     private void Awake()
     {
         body = GetComponent<Rigidbody>();
@@ -49,6 +51,7 @@ public sealed class DriftCar : MonoBehaviour
         engine.Play();
     }
 
+    // A física avança em passos de tempo regulares. É aqui que W/S viram aceleração ou frenagem, A/D pedem giro e Espaço solta a traseira.
     private void FixedUpdate()
     {
         var keys = Keyboard.current;
@@ -63,6 +66,7 @@ public sealed class DriftCar : MonoBehaviour
         Vector3 forward = transform.forward;
         Vector3 right = transform.right;
         Vector3 velocity = Vector3.ProjectOnPlane(body.linearVelocity, Vector3.up);
+        // Projetar a velocidade na frente do carro dá um valor com sinal: positivo andando para a frente e negativo dando ré.
         float longitudinalSpeed = Vector3.Dot(velocity, forward);
         Steering = steer;
         Handbrake = handbrake;
@@ -150,6 +154,7 @@ public sealed class DriftCar : MonoBehaviour
     private void OnCollisionEnter(Collision collision) => CheckWallContact(collision, true);
     private void OnCollisionStay(Collision collision) => CheckWallContact(collision, false);
 
+    // Uma roda apoiada no asfalto também gera contato. A direção da normal ajuda a distinguir esse apoio de uma pancada lateral.
     private void CheckWallContact(Collision collision, bool entering)
     {
         for (int i = 0; i < collision.contactCount; i++)

@@ -7,6 +7,7 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 using Object = UnityEngine.Object;
 
+// Esta ferramenta roda no Editor e grava arquivos que podem ser inspecionados na aula. Nas pistas, são os prefabs e os clipes salvos que entram em ação.
 public static class AssessmentWorkshop
 {
     const string Root = "Assets/DriftCircuit";
@@ -15,6 +16,7 @@ public static class AssessmentWorkshop
     static Material Mat(string name) => AssetDatabase.LoadAssetAtPath<Material>($"{Root}/Materials/{name}.mat");
 
     [MenuItem("DriftCircuit/Gerar Animações")]
+    // As poses fechada e aberta viram estados do Animator. Os clipes entre essas poses dão movimento à porta.
     public static void Animations()
     {
         if (!AssetDatabase.IsValidFolder(Anim)) AssetDatabase.CreateFolder(Root,"Animations");
@@ -55,6 +57,7 @@ public static class AssessmentWorkshop
         AssetDatabase.SaveAssets();
     }
 
+    // A curva descreve a altura da porta ao longo do tempo. Inverter as alturas inicial e final produz o fechamento.
     static AnimationClip Clip(string name,float from,float to)
     {
         string path = $"{Anim}/{name}.anim";
@@ -156,6 +159,7 @@ public static class AssessmentWorkshop
         body.interpolation=RigidbodyInterpolation.Interpolate;
     }
 
+    // Instanciar pelo PrefabUtility mantém o vínculo com o original. Uma alteração no prefab pode chegar às cópias das três pistas.
     static void Place(string prefab,Transform parent,Transform mark,float offset)
     {
         var instance=(GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(Pref+prefab+".prefab"),parent);
@@ -164,6 +168,7 @@ public static class AssessmentWorkshop
         PrefabUtility.RecordPrefabInstancePropertyModifications(instance.transform);
     }
 
+    // As marcas centrais servem de referência para distribuir os desafios ao longo de cada traçado.
     public static void Install()
     {
         Animations(); Prefabs();
