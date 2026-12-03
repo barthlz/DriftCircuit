@@ -1,24 +1,28 @@
 using UnityEngine;
 
+// Efeito sonoro curto que toca uma vez ao abrir a Vitória ou a Derrota.
+// A música em loop dessas cenas fica no BackgroundMusic.
 [RequireComponent(typeof(AudioSource))]
-// A cena de resultado toca o sinal ao abrir. Assim a troca de pista já terminou quando o primeiro som de vitória ou derrota começa.
 public sealed class ResultSound : MonoBehaviour
 {
+    // se ficar vazio, usa o som gerado por código
     public AudioClip resultClip;
     private AudioClip generated;
 
     private void Start()
     {
         var source = GetComponent<AudioSource>();
+        // toca uma vez só
         source.loop = false;
         if (resultClip == null)
             generated = CreateCue(gameObject.scene.name == "Victory");
         source.PlayOneShot(resultClip != null ? resultClip : generated);
     }
 
-    // As notas sobem na vitória e descem na derrota. Cada amostra guarda a altura da onda sonora em um instante dessa pequena melodia.
+    // gera 4 notas por código: sobem na vitória e descem na derrota
     private static AudioClip CreateCue(bool victory)
     {
+        // 24000 amostras por segundo. Cada nota dura 4800 amostras (0,2 s)
         const int rate = 24000;
         const int noteLength = 4800;
         float[] notes = victory ? new[] { 392f, 494f, 587f, 784f } : new[] { 392f, 330f, 294f, 196f };
@@ -26,6 +30,7 @@ public sealed class ResultSound : MonoBehaviour
         for (int i = 0; i < samples.Length; i++)
         {
             int frame = i % noteLength;
+            // começa rápido e cai até zero, para a nota não estalar
             float envelope = Mathf.Min(1f, frame / 160f) * (1f - frame / (float)(noteLength - 1));
             samples[i] = .24f * envelope * Mathf.Sin(2f * Mathf.PI * notes[i / noteLength] * frame / rate);
         }

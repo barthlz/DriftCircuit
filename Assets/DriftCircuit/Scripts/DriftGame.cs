@@ -8,17 +8,21 @@ using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 using System.Collections;
 
-// Este script liga a corrida às telas. O carro informa como está andando, DriftRound calcula o placar e DriftGame mostra o resultado ao jogador.
+// Script principal de cada cena. Nas pistas liga carro, DriftRound, HUD, câmera, contagem e pausa.
+// Nos menus e nas telas de resultado monta os painéis. Toda a interface (Canvas) é criada por código aqui.
 public sealed class DriftGame : MonoBehaviour
 {
     public const string DriveHelp = "WASD dirige  ·  Espaço derrapa  ·  R reposiciona  ·  Segure ←/→/↓: câmera";
+    // pontos no formato brasileiro (1.234)
     private static readonly CultureInfo ScoreCulture = CultureInfo.GetCultureInfo("pt-BR");
+    // cores da interface
     private static readonly Color Ink = new(.035f, .055f, .083f, .96f);
     private static readonly Color Paper = new(.93f, .96f, 1f);
     private static readonly Color Muted = new(.64f, .73f, .81f);
     private static readonly Color Lime = new(.80f, 1f, .33f);
     private static readonly Color Coral = new(1f, .44f, .32f);
 
+    // preenchidos no Inspector de cada cena. stage 0 = menu, seleção e resultados
     [SerializeField] private int stage;
     [SerializeField] private string trackName;
     [SerializeField] private Camera sceneCamera;
@@ -29,6 +33,7 @@ public sealed class DriftGame : MonoBehaviour
     [SerializeField] private AudioClip impactClip;
     [SerializeField] private Animator startGate;
 
+    // static: continuam valendo na troca de cena (carro escolhido e resultado da última fase)
     private static int selectedCar;
     private static int lastStage;
     private static float lastScore;
@@ -36,14 +41,19 @@ public sealed class DriftGame : MonoBehaviour
     private Font font;
     private RectTransform canvas;
     private RectTransform overlay;
+    // textos do HUD, atualizados todo quadro
     private Text score, time, combo, speed;
     private Image progress;
     private DriftCar car;
     private DriftRound round;
+    // ação do Enter na tela atual
     private Action accept;
+    // momento da última batida, para mostrar IMPACTO no HUD
     private float lastImpact = -10f;
     [SerializeField] private CameraViewController cameraDePista = new();
+    // true enquanto troca de cena
     private bool loading;
+    // painel de meta atingida e controle do pause
     private RectTransform targetPanel;
     private bool targetPrompted;
     private bool countingDown;
@@ -52,8 +62,8 @@ public sealed class DriftGame : MonoBehaviour
     private CursorLockMode lockBeforePause;
     private int lastPauseFrame = -1;
 
+    // zera a sessão ao iniciar o jogo. Na troca de cenas esses valores continuam
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-    // Ao iniciar uma sessão, limpamos a escolha e o resultado anteriores. Durante as trocas de cena, esses dados continuam disponíveis.
     private static void ClearSession()
     {
         selectedCar = 0;
@@ -61,7 +71,8 @@ public sealed class DriftGame : MonoBehaviour
         lastScore = 0f;
     }
 
-    // A pista precisa de um carro na posição de largada. Já o menu, a seleção e o resultado usam o nome da cena para montar a tela correspondente.
+    // monta a tela da cena. Na pista: cria o DriftRound, o carro escolhido, a câmera, o HUD e a contagem.
+    // Nas outras cenas o nome da cena decide qual tela montar
     private void Start()
     {
         CreateCanvas();
@@ -69,6 +80,7 @@ public sealed class DriftGame : MonoBehaviour
         if (stage > 0)
         {
             round = new DriftRound(stage);
+            // cria na largada o carro que o jogador escolheu
             car = Instantiate(cars[selectedCar], startingGrid.position, startingGrid.rotation);
             car.Impact += HandleImpact;
             cameraDePista.Bind(car.transform, sceneCamera);
@@ -86,7 +98,7 @@ public sealed class DriftGame : MonoBehaviour
         }
     }
 
-    // A cada quadro, lemos os comandos e consultamos a rodada. O mesmo valor de Score que decide a meta aparece no HUD.
+    // todo quadro: trata pausa e Enter, soma tempo e pontos pelo DriftRound, decide o que fazer com o resultado e atualiza o HUD
     private void Update()
     {
         if (loading)
@@ -99,6 +111,7 @@ public sealed class DriftGame : MonoBehaviour
             if (escape) ResumeRace();
             return;
         }
+        // Enter aciona o botão principal da tela
         if (keys?.enterKey.wasPressedThisFrame == true)
             accept?.Invoke();
         if (round == null || loading)
@@ -108,8 +121,11 @@ public sealed class DriftGame : MonoBehaviour
         {
             if (!countingDown && keys?.rKey.wasPressedThisFrame == true)
                 ResetCar();
+            // durante a contagem o tempo e os pontos ficam parados
             if (!countingDown)
                 round.Tick(Time.deltaTime, car.IsDrifting, car.Speed, car.SlipAngle);
+            // Complete: o tempo acabou com a meta batida. Defeat: acabou sem a meta.
+            // Se a meta foi batida antes do fim, abre a escolha de continuar. Esc pausa
             if (round.State == DriftRound.Outcome.Complete)
             CompleteStage();
 
@@ -125,17 +141,21 @@ public sealed class DriftGame : MonoBehaviour
                 PauseRace();
         }
 
+        // atualiza o HUD
         score.text = Format(round.Score);
         int seconds = Mathf.CeilToInt(round.Remaining);
         time.text = $"{seconds / 60:00}:{seconds % 60:00}";
+        // o tempo fica vermelho nos últimos 15 segundos
         time.color = seconds <= 15 ? Coral : Paper;
+        // depois de uma batida o combo mostra IMPACTO por 0,75 s
         combo.text = Time.time - lastImpact < .75f ? "×1,0  IMPACTO" : $"×{round.Combo.ToString("0.0", ScoreCulture)}";
         combo.color = Time.time - lastImpact < .75f ? Coral : car.IsDrifting ? Lime : Paper;
         speed.text = $"{Mathf.RoundToInt(car.Speed * 3.6f):000} km/h";
+        // a barra vai de 0 a 1 em relação à meta
         progress.fillAmount = Mathf.Clamp01(round.Score / round.Target);
     }
 
-    // A câmera acompanha o carro depois que ele se moveu naquele quadro; assim o enquadramento usa a posição mais recente.
+    // a câmera roda depois que o carro já se moveu no quadro
     private void LateUpdate()
     {
         if (car && !loading && Time.timeScale > 0f)
@@ -144,7 +164,7 @@ public sealed class DriftGame : MonoBehaviour
             cameraDePista.Reset();
     }
 
-    // O relógio e a física usam o tempo do jogo. Zerá-lo congela a corrida, mas a interface ainda recebe Esc e cliques.
+    // pausa zerando o tempo do jogo e o áudio. A interface continua respondendo
     private void PauseRace()
     {
         isPaused = true;
@@ -155,6 +175,7 @@ public sealed class DriftGame : MonoBehaviour
         Time.timeScale = 0;
         AudioListener.pause = true;
         if (pausePanel) { pausePanel.gameObject.SetActive(true); return; }
+        // o painel de pausa é criado só na primeira vez. Depois só é reativado
         pausePanel = Panel("Pausa",canvas,Vector2.zero,Rect.zero,new Color(0,0,0,.72f));
         pausePanel.anchorMax = Vector2.one;
         pausePanel.offsetMin = pausePanel.offsetMax = Vector2.zero;
@@ -165,12 +186,13 @@ public sealed class DriftGame : MonoBehaviour
         MenuButton(box,"Reiniciar fase",new(30,168,320,56),()=>Load(gameObject.scene.name),false);
     }
 
+    // despausa e devolve o estado do cursor
     private void ResumeRace()
     {
         if (!isPaused) return;
         isPaused = false;
         lastPauseFrame = Time.frameCount;
-        // O botão que recebeu o clique vai sumir. Devolvemos o foco antes de esconder o painel.
+        // limpa a seleção do botão antes de esconder o painel
         if (EventSystem.current) EventSystem.current.SetSelectedGameObject(null);
         if (pausePanel) pausePanel.gameObject.SetActive(false);
         Time.timeScale = 1;
@@ -179,7 +201,8 @@ public sealed class DriftGame : MonoBehaviour
         Cursor.visible = cursorBeforePause;
     }
 
-    // Uma batida interrompe a sequência. Os pontos que o piloto já conquistou continuam no placar.
+    // batida: o combo zera (os pontos continuam) e toca o som.
+    // O intervalo de 0,4 s evita repetir o som enquanto o carro encosta na parede
     private void HandleImpact()
     {
         if (impactClip && Time.time - lastImpact > .4f)
@@ -188,7 +211,7 @@ public sealed class DriftGame : MonoBehaviour
         lastImpact = Time.time;
     }
 
-    // R é um resgate: leva o carro de volta à largada e tira o embalo da batida. A rodada continua com o tempo que restava.
+    // tecla R: volta o carro para a largada sem mexer no tempo. Quebra o combo
     private void ResetCar()
     {
         var body = car.GetComponent<Rigidbody>();
@@ -201,6 +224,7 @@ public sealed class DriftGame : MonoBehaviour
         cameraDePista.Reset();
     }
 
+    // o tempo acabou com a meta batida. Na fase 3 vai para a Vitória, nas outras mostra o painel de fase concluída
     private void CompleteStage()
     {
         car.CanDrive = false;
@@ -221,7 +245,7 @@ public sealed class DriftGame : MonoBehaviour
         Label(panel, "ENTER", new(344, 162, 80, 49), 14, Muted);
     }
 
-    // A meta pode chegar antes do fim do tempo. Este painel dá ao piloto a escolha entre aproveitar o restante da corrida e encerrar a fase.
+    // meta batida antes do fim do tempo: pausa e pergunta se continua pontuando ou avança
     private void ShowTargetChoice()
     {
         targetPrompted = true;
@@ -236,6 +260,7 @@ public sealed class DriftGame : MonoBehaviour
         MenuButton(targetPanel, stage == 3 ? "Finalizar" : "Próxima fase", new(240, 162, 236, 49), FinishNow);
     }
 
+    // fecha o painel e volta o tempo. O DriftRound continua de onde parou
     private void ContinueRun()
     {
         accept = null;
@@ -243,6 +268,7 @@ public sealed class DriftGame : MonoBehaviour
         Time.timeScale = 1f;
     }
 
+    // avança sem esperar o tempo acabar
     private void FinishNow()
     {
         lastStage = stage;
@@ -250,7 +276,7 @@ public sealed class DriftGame : MonoBehaviour
         Load(stage == 3 ? "Victory" : $"Track{stage + 1}");
     }
 
-    // O Canvas guarda os campos que vão mudar durante a corrida. Depois, basta atualizar o texto ou o preenchimento da barra.
+    // monta o HUD e guarda os textos que mudam na corrida (pontos, tempo, combo e velocidade)
     private void ShowHud()
     {
         var stagePanel = Panel("Pontuação", canvas, new(0, 1), new(22, 22, 310, 154), Ink);
@@ -276,7 +302,8 @@ public sealed class DriftGame : MonoBehaviour
         var help = Panel("Controles", canvas, new(0, 0), new(22, -60, 590, 38), Ink);
         Label(help, DriveHelp, new(14, 0, 565, 38), 15, Muted);
     }
-    // A contagem deixa o jogador ver a largada antes de liberar os comandos do carro.
+    // contagem 3, 2, 1, GO. O carro fica travado e o tempo parado até o GO.
+    // No GO libera os controles e abre o portão
     private IEnumerator Countdown()
     {
         countingDown = true;
@@ -301,6 +328,7 @@ public sealed class DriftGame : MonoBehaviour
         Destroy(box.gameObject);
     }
 
+    // as telas de menu e resultado usam o mesmo painel (MakeShell) com botões diferentes
     private void ShowMainMenu()
     {
         MakeShell("DriftCircuit", "Três pistas. Dois carros.");
@@ -319,6 +347,8 @@ public sealed class DriftGame : MonoBehaviour
         MenuButton(overlay, "Voltar", new(40, 473, 370, 45), () => Load("MainMenu"), false);
     }
 
+    // Vitória ou Derrota. Na Vitória com a BMW o carro aparece pela vitrine (VictoryShowroom).
+    // Nos outros casos o carro é criado em ShowSelectedCar
     private void ShowResult(bool won)
     {
         if (!won || selectedCar != 0) ShowSelectedCar();
@@ -331,12 +361,14 @@ public sealed class DriftGame : MonoBehaviour
         MenuButton(overlay, "Menu principal", new(40, 439, 430, 45), () => Load("MainMenu"), false);
     }
 
+    // cria o carro escolhido na tela de resultado
     private void ShowSelectedCar()
     {
         if (displayCars == null || selectedCar >= displayCars.Length || !displayCars[selectedCar])
         return;
         Vector3 position = displayPoint ? displayPoint.position : Vector3.zero;
         Quaternion rotation = displayPoint ? displayPoint.rotation : Quaternion.identity;
+        // BMW: copia só o filho Visual e apoia as rodas no piso da garagem
         if (selectedCar == 0)
         {
             var parked = Instantiate(displayCars[0].transform.Find("Visual"), position, Quaternion.Euler(0,32,0));
@@ -348,6 +380,7 @@ public sealed class DriftGame : MonoBehaviour
         }
         var model = Instantiate(displayCars[selectedCar], position, rotation);
 
+        // Skyline: usa o prefab inteiro, então congela as rodas e desliga o que faz o carro se mover ou fazer barulho
         var visuals = model.GetComponentInChildren<CarVisuals>();
         if (visuals) visuals.Frozen = true;
         else CoupeDetails.Prepare(model.transform, selectedCar == 0, out _);
@@ -358,6 +391,7 @@ public sealed class DriftGame : MonoBehaviour
         foreach (var sound in model.GetComponentsInChildren<AudioSource>()) sound.Stop();
     }
 
+    // painel lateral dos menus: faixa colorida, título e subtítulo. A cor muda na Derrota
     private void MakeShell(string title, string subtitle, Color? accent = null)
     {
         overlay = Panel("Menu", canvas, new(0, .5f), new(32, 0, 530, 580), Ink);
@@ -371,6 +405,7 @@ public sealed class DriftGame : MonoBehaviour
         Label(overlay, subtitle, new(40, 257, 458, 39), 20, Muted);
     }
 
+    // guarda o carro escolhido e começa pela pista 1
     private void StartRun(int index)
     {
         selectedCar = index;
@@ -379,7 +414,8 @@ public sealed class DriftGame : MonoBehaviour
         Load("Track1");
     }
 
-    // Dois eventos podem pedir a mesma troca de cena. A flag loading deixa apenas o primeiro pedido seguir.
+    // troca de cena. A flag loading impede dois pedidos ao mesmo tempo.
+    // O tempo volta ao normal antes de carregar, senão a próxima cena abre congelada
     private void Load(string scene)
     {
         if (loading)
@@ -390,6 +426,7 @@ public sealed class DriftGame : MonoBehaviour
         SceneManager.LoadScene(scene);
     }
 
+    // cria o Canvas e o EventSystem por código. A interface escala a partir de 1280×720
     private void CreateCanvas()
     {
         font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
@@ -405,6 +442,7 @@ public sealed class DriftGame : MonoBehaviour
         events.transform.SetParent(transform, false);
     }
 
+    // cria um objeto de UI com âncora e posição em pixels, contados a partir do canto superior esquerdo
     private static RectTransform Place(string name, RectTransform parent, Vector2 anchor, Rect rect)
     {
         var element = new GameObject(name, typeof(RectTransform));
@@ -417,6 +455,7 @@ public sealed class DriftGame : MonoBehaviour
         return transform;
     }
 
+    // painel: objeto de UI com uma imagem de cor lisa
     private static RectTransform Panel(string name, RectTransform parent, Vector2 anchor, Rect rect, Color color)
     {
         var transform = Place(name, parent, anchor, rect);
@@ -426,6 +465,7 @@ public sealed class DriftGame : MonoBehaviour
         return transform;
     }
 
+    // texto simples
     private Text Label(RectTransform parent, string value, Rect rect, int size, Color color, FontStyle style = FontStyle.Normal)
     {
         var element = Place(value, parent, new(0, 1), rect);
@@ -440,6 +480,7 @@ public sealed class DriftGame : MonoBehaviour
         return label;
     }
 
+    // botão feito de painel + Button + texto. primary = verde, senão cinza escuro
     private void MenuButton(RectTransform parent, string title, Rect rect, Action action, bool primary = true)
     {
         var element = Panel(title, parent, new(0, 1), rect, Color.white);
@@ -458,8 +499,10 @@ public sealed class DriftGame : MonoBehaviour
         button.onClick.AddListener(() => action());
     }
 
+    // pontos com separador de milhar e sem decimais
     private static string Format(float points) => Mathf.FloorToInt(points).ToString("N0", ScoreCulture);
 
+    // despausa e solta o que a cena ligou (evento do carro, controle da câmera e sprite da barra)
     private void OnDestroy()
     {
         ResumeRace();

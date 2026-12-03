@@ -1,24 +1,29 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-// Os carros feitos com primitivas recebem detalhes na montagem. As peças chamadas Pneu e Roda formam pares que giram juntos.
+// Monta os detalhes dos carros (rodas com raios, aerofólio, LED etc.) e devolve a lista de rodas para o CarVisuals.
+// As peças são achadas pelo nome (Pneu, Roda, Chassi, Lanterna), então os nomes no prefab precisam bater.
 public static class CoupeDetails
 {
     static Mesh coupeShell;
+    // material do farol vermelho da BMW, criado uma vez e reaproveitado
     static Material bmwHeadlight;
 
-    // Cross sections give the shell rounded shoulders and tapered bumper corners.
-    // Imagine vários cortes transversais ao longo do carro. Ligando as bordas de dois cortes vizinhos com triângulos, formamos a superfície da lataria.
+    // gera a carroceria do cupê por código: vários cortes ao longo do carro, ligados por triângulos.
+    // Os valores de largura dão ombros arredondados e pontas mais estreitas.
     static Mesh Shell()
     {
+        // só gera uma vez
         if (coupeShell) return coupeShell;
         var vertices = new List<Vector3>();
         var triangles = new List<int>();
+        // posição (z) de cada corte e a largura dele
         float[] stations = { -.5f, -.44f, -.27f, .24f, .42f, .5f };
         float[] widths = { .42f,.49f,.50f,.5f,.48f,.42f };
         for (int i = 0; i < stations.Length; i++)
         {
             float w = widths[i], z = stations[i];
+            // o último corte (traseira) é mais baixo
             float top = i == stations.Length - 1 ? .26f : .5f;
             vertices.AddRange(new[] { new Vector3(-w*.9f,-.5f,z), new Vector3(-w,-.22f,z),
                 new Vector3(-w,.17f,z), new Vector3(-w*.9f,top,z), new Vector3(w*.9f,top,z),
@@ -29,6 +34,7 @@ public static class CoupeDetails
                 triangles.AddRange(new[] { a,a+8,b, b,a+8,b+8 });
             }
         }
+        // fecha a frente e a traseira
         int end = vertices.Count-8;
         for (int j=1;j<7;j++) triangles.AddRange(new[]{0,j,j+1,end,end+j+1,end+j});
         coupeShell = new Mesh { name = "Carroceria coupé" };
@@ -38,7 +44,8 @@ public static class CoupeDetails
         coupeShell.RecalculateBounds();
         return coupeShell;
     }
-    // Procuramos os pneus, aros e lanternas pelo nome. A lista devolvida diz ao animador quais rodas são dianteiras e podem esterçar.
+    // procura pneus, aros e lanternas pelo nome e monta os conjuntos de roda.
+    // Devolve a lista indicando quais são dianteiras (podem esterçar).
     public static CarVisuals.Wheel[] Prepare(Transform model, bool bmw, out Renderer[] lamps)
     {
         var wheels = new List<CarVisuals.Wheel>();
@@ -54,15 +61,19 @@ public static class CoupeDetails
             if (part.name.StartsWith("Lanterna")) lights.Add(part.GetComponent<Renderer>());
         }
         lamps = lights.ToArray();
+        // sem 4 pneus e 4 aros com esses nomes não há o que montar
         if (tires.Count != 4 || rims.Count != 4) return wheels.ToArray();
+        // troca a malha do chassi pela carroceria gerada acima
         var shell = model.Find("Chassi");
         if (shell) shell.GetComponent<MeshFilter>().sharedMesh = Shell();
         Material alloy = rims[0].GetComponent<Renderer>().sharedMaterial;
         Material rubber = tires[0].GetComponent<Renderer>().sharedMaterial;
+        // cada roda vira um pivô na posição do pneu, com pneu, aro e raios como filhos
         foreach (var tire in tires)
         {
             Vector3 center = tire.localPosition;
             float side = Mathf.Sign(center.x);
+            // acha o aro do mesmo lado e da mesma ponta do carro
             Transform rim = rims.Find(r => Mathf.Sign(r.localPosition.x) == side && Mathf.Sign(r.localPosition.z) == Mathf.Sign(center.z));
             rims.Remove(rim);
             var pivot = new GameObject(center.z > 0 ? "Roda dianteira" : "Roda traseira").transform;
@@ -71,6 +82,7 @@ public static class CoupeDetails
             tire.SetParent(pivot,true);
             rim.SetParent(pivot,true);
             rim.GetComponent<Renderer>().sharedMaterial = rubber;
+            // raios: 8 na BMW e 5 nos outros carros, cada um girado em volta do eixo
             for (int i = 0; i < (bmw ? 8 : 5); i++)
             {
                 var spoke = Part(pivot, "Raio", new Vector3(side*.166f,0,0), new Vector3(.025f,.44f,.028f), alloy);
@@ -79,8 +91,10 @@ public static class CoupeDetails
             }
             wheels.Add(new CarVisuals.Wheel { mesh = pivot, front = center.z > 0 });
         }
+        // detalhes só da BMW
         if (bmw)
         {
+            // LED vermelho sob o chassi: 4 luzes de ponto, uma em cada canto
             var underglow = new GameObject("LED vermelho sob o chassi").transform;
             underglow.SetParent(model, false);
             for (int side = -1; side <= 1; side += 2)
@@ -97,6 +111,7 @@ public static class CoupeDetails
                     led.shadows = LightShadows.None;
                 }
             }
+            // adesivo Friends Fuel colado um pouco à frente do para-brisa
             var glass = model.Find("Para-brisa");
             if (glass)
             {
@@ -109,6 +124,7 @@ public static class CoupeDetails
                 renderer.sprite = Resources.Load<Sprite>("FriendsFuel");
                 renderer.sortingOrder = 1;
             }
+            // faróis vermelhos com brilho (emissão). O material é criado só uma vez
             foreach (Transform part in model)
             {
                 if (part.name != "Farol") continue;
@@ -123,6 +139,7 @@ public static class CoupeDetails
                 lens.sharedMaterial = bmwHeadlight;
             }
         }
+        // detalhes do Skyline: aerofólio maior, placas laterais, entradas de ar e splitter
         else
         {
             var wing = model.Find("Aerofólio");
@@ -137,6 +154,7 @@ public static class CoupeDetails
         return wheels.ToArray();
     }
 
+    // cria um cubo decorativo, sem colisor, como filho de parent
     static Transform Part(Transform parent,string name,Vector3 position,Vector3 scale,Material material)
     {
         var part = GameObject.CreatePrimitive(PrimitiveType.Cube);
@@ -151,7 +169,7 @@ public static class CoupeDetails
         return part.transform;
     }
 
-    // O bloco de propriedades muda a cor desta peça mesmo que outras peças usem o mesmo material.
+    // muda a cor só dessa peça sem mexer no material compartilhado (MaterialPropertyBlock)
     static void Tint(Transform part, Color color)
     {
         var block = new MaterialPropertyBlock();
